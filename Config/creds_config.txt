@@ -1,0 +1,26 @@
+
+// We need to create a file creds_config.ini in this same location.
+// creds_config.ini will have information about creadentials.
+// The information should be in the following format:
+
+[SF-PROD]
+username=
+password=
+token=
+
+[SF-DEV]
+username=
+password=
+token=
+
+[SF-QA]
+username=
+password=
+token=
+
+[EBE]
+username=
+password=
+
+[OPENAI]
+api_key=

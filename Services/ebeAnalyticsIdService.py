@@ -1,0 +1,67 @@
+
+import json
+import requests
+from Services.ebeTokenService import EBETokenServiceClass
+from Config.ebe_config import RI_EightByEight_Config
+
+class EBEAnalyticsIdService():
+
+    def __init__(self, **kwargs):
+        self.startDt = kwargs.get("startDt")
+        self.finishDt = kwargs.get("finishDt")
+        self.endPoint = f"{RI_EightByEight_Config.BASE_URL}/{RI_EightByEight_Config.ANALYTICS_ENDPOINT}"
+
+    def buildRequestBodyMap(self, analyticsType):
+        config_map = {
+            "Interaction": {
+                "title": RI_EightByEight_Config.INTERACTION_TITLE,
+                "type": RI_EightByEight_Config.INTERACTION_TYPE,
+                "metrics": RI_EightByEight_Config.INTERACTION_METRICS,
+                "includeParticipants": True,
+            },
+            "Survey": {
+                "title": RI_EightByEight_Config.SURVEY_TITLE,
+                "type": RI_EightByEight_Config.SURVEY_TYPE,
+                "metrics": RI_EightByEight_Config.SURVEY_METRICS,
+                "searchQuery": RI_EightByEight_Config.SURVEY_SEARCH_QUERY,
+            }
+        }
+        request_body_map = {
+            "dateRange": {
+                "start": self.startDt,
+                "end": self.finishDt
+            },
+            "timezone": RI_EightByEight_Config.TIME_ZONE
+        }
+
+        if analyticsType in config_map:
+            selected_config = config_map[analyticsType]
+            request_body_map.update(selected_config)
+
+        return request_body_map
+
+    def getId(self, analyticsType):
+        ebe_token_class = EBETokenServiceClass()
+        access_token = ebe_token_class.get_ebe_token()
+        
+        headers = {
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
+        }
+
+        request_body = self.buildRequestBodyMap(analyticsType)
+        
+        response = requests.post(self.endPoint, headers=headers, json=request_body)
+
+        if response.status_code != 200:
+            raise Exception(
+                f"Failed to fetch ID. Status: {response.status_code} - {response.text}"
+            )
+        try:
+            response_data = response.json()
+            analytics_id = response_data.get("id")
+            if not analytics_id:
+                raise Exception(RI_EightByEight_Config.ANALYTICS_RESPONSE_EXCEPTION)
+            return analytics_id
+        except json.JSONDecodeError as e:
+            raise Exception(f"Deserialization failed: {str(e)}")
