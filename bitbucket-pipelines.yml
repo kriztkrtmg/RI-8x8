@@ -9,5 +9,6 @@ pipelines:
             - echo "$(date +"%Y-%m-%d %H:%M:%S") - Starting the process..."
             - CURRENT_TIME=$(date +"%Y-%m-%d %H:%M:%S")
             - START_OF_DAY=$(date +"%Y-%m-%d 00:00:00")
+            - echo "Printing Date..."
             - echo "Current time:" $CURRENT_TIME
             - echo "Start of the day:" $START_OF_DAY
