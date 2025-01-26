@@ -25,4 +25,4 @@ pipelines:
              - echo "[EBE]" >> ebesync/Config/config.ini
              - echo "username = ${EBE_UN}" >> ebesync/Config/config.ini
              - echo "password = ${EBE_PWD}" >> ebesync/Config/config.ini
-             - cat config.ini
+             - cat ebesync/Config/config.ini
