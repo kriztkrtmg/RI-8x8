@@ -27,7 +27,7 @@ pipelines:
              - source Config/bitbucket-script.sh
              - run_script
              - cat ebesync/Config/config.ini
-             - docker build --build-arg CMD_VALUE='python3 ebe_runner.py -env dev' -t project-ebe-sync-prod:ebe-sync-image-prod ebesync/
+             - docker build --build-arg CMD_VALUE=["python3", "ebe_runner.py", "-env", "dev"] -t project-ebe-sync-prod:ebe-sync-image-prod ebesync/
              - pipe: atlassian/aws-ecr-push-image:2.4.2
                variables:
                  AWS_ACCESS_KEY_ID: $PROD_RI_AWS_ACCESS_KEY_ID
