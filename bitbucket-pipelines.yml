@@ -4,20 +4,19 @@ options:
   docker: true
   
 definitions:
-  steps:
-    - step: &Run-ECS-Task
-        name: Run ECS Task - EBE Sync
-        image: atlassian/pipelines-awscli
-        script:
-          - export AWS_ACCESS_KEY_ID=$PROD_RI_AWS_ACCESS_KEY_ID
-          - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
-          - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
-          - |
-              aws ecs run-task --cluster $ECS_CLUSTER \
-              --task-definition $TASK_DEFINITION \
-              --launch-type FARGATE \
-              --count 1 \
-              --network-configuration "awsvpcConfiguration={subnets=[$PROD_ECS_PRIVATE_1A, $PROD_ECS_PRIVATE_1B],securityGroups=[$SECURITY_GROUP],assignPublicIp=ENABLED}"
+  step: &Run-EBE-ECS-Task
+    name: Run ECS Task - EBE Sync
+    image: atlassian/pipelines-awscli
+    script:
+      - export AWS_ACCESS_KEY_ID=$PROD_RI_AWS_ACCESS_KEY_ID
+      - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
+      - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
+      - |
+          aws ecs run-task --cluster $ECS_CLUSTER \
+          --task-definition $ECS_EBE_TASK_DEFINITION \
+          --launch-type FARGATE \
+          --count 1 \
+          --network-configuration "awsvpcConfiguration={subnets=[$PROD_ECS_PRIVATE_1A, $PROD_ECS_PRIVATE_1B],securityGroups=[$SECURITY_GROUP],assignPublicIp=ENABLED}"
 
 pipelines:
   branches:
@@ -36,9 +35,4 @@ pipelines:
                  AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
                  IMAGE_NAME: project-ebe-sync-prod
                  TAGS: ebe-sync-image-prod
-      - step:
-          <<: *Run-ECS-Task
-          name: Run ECS Task - EBE Sync
-          script:
-            - export TASK_DEFINITION=$ECS_EBE_TASK_DEFINITION
-            - *Run-ECS-Task
+      - step: *Run-EBE-ECS-Task
