@@ -13,7 +13,7 @@ pipelines:
              - cp -rf Services/*.py ebesync/Services/
              - cp -rf ebe_runner.py ebesync/
              - cp -rf requirements.txt ebesync/
-             - cp -rf DockerFile ebesync/
+             - cp -rf Dockerfile ebesync/
              - echo "[SF-PROD]" > datasync/Config/config.ini
              - echo "username = ${SF_UN_PROD}" >> datasync/Config/config.ini
              - echo "password = ${SF_PWD_PROD}" >> datasync/Config/config.ini
