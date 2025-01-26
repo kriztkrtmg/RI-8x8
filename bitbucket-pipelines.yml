@@ -19,4 +19,4 @@ pipelines:
                  AWS_SECRET_ACCESS_KEY: $PROD_RI_AWS_SECRET_ACCESS_KEY
                  AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
                  IMAGE_NAME: project-ebe-sync-prod
-                 AGS: ebe-sync-image-prod
+                 TAGS: ebe-sync-image-prod
