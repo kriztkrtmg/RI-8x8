@@ -14,15 +14,15 @@ pipelines:
              - cp -rf ebe_runner.py ebesync/
              - cp -rf requirements.txt ebesync/
              - cp -rf Dockerfile ebesync/
-             - echo "[SF-PROD]" > datasync/Config/config.ini
-             - echo "username = ${SF_UN_PROD}" >> datasync/Config/config.ini
-             - echo "password = ${SF_PWD_PROD}" >> datasync/Config/config.ini
-             - echo "token = ${SF_TKN_PROD}" >> datasync/Config/config.ini
-             - echo "[SF-DEV]" >> datasync/Config/config.ini
-             - echo "username = ${SF_UN_DEV}" >> datasync/Config/config.ini
-             - echo "password = ${SF_PWD_DEV}" >> datasync/Config/config.ini
-             - echo "token = ${SF_TKN_DEV}" >> datasync/Config/config.ini
-             - echo "[EBE]" >> datasync/Config/config.ini
-             - echo "username = ${EBE_UN}" >> datasync/Config/config.ini
-             - echo "password = ${EBE_PWD}" >> datasync/Config/config.ini
+             - echo "[SF-PROD]" > ebesync/Config/config.ini
+             - echo "username = ${SF_UN_PROD}" >> ebesync/Config/config.ini
+             - echo "password = ${SF_PWD_PROD}" >> ebesync/Config/config.ini
+             - echo "token = ${SF_TKN_PROD}" >> ebesync/Config/config.ini
+             - echo "[SF-DEV]" >> ebesync/Config/config.ini
+             - echo "username = ${SF_UN_DEV}" >> ebesync/Config/config.ini
+             - echo "password = ${SF_PWD_DEV}" >> ebesync/Config/config.ini
+             - echo "token = ${SF_TKN_DEV}" >> ebesync/Config/config.ini
+             - echo "[EBE]" >> ebesync/Config/config.ini
+             - echo "username = ${EBE_UN}" >> ebesync/Config/config.ini
+             - echo "password = ${EBE_PWD}" >> ebesync/Config/config.ini
              - cat config.ini
