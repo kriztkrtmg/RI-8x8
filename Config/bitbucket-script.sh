@@ -9,15 +9,15 @@ run_script() {
     cp -rf ebe_runner.py ebesync/
     cp -rf requirements.txt ebesync/
     cp -rf Dockerfile ebesync/
-    echo "[SF-PROD]" > ebesync/Config/config.ini
-    echo "password = ${SF_PWD_PROD}" >> ebesync/Config/config.ini
-    echo "username = ${SF_UN_PROD}" >> ebesync/Config/config.ini
-    echo "token = ${SF_TKN_PROD}" >> ebesync/Config/config.ini
-    echo "[SF-DEV]" >> ebesync/Config/config.ini
-    echo "username = ${SF_UN_DEV}" >> ebesync/Config/config.ini
-    echo "password = ${SF_PWD_DEV}" >> ebesync/Config/config.ini
-    echo "token = ${SF_TKN_DEV}" >> ebesync/Config/config.ini
-    echo "[EBE]" >> ebesync/Config/config.ini
-    echo "username = ${EBE_UN}" >> ebesync/Config/config.ini
-    echo "password = ${EBE_PWD}" >> ebesync/Config/config.ini
+    echo "[SF-PROD]" > ebesync/Config/creds_config.ini
+    echo "password = ${SF_PWD_PROD}" >> ebesync/Config/creds_config.ini
+    echo "username = ${SF_UN_PROD}" >> ebesync/Config/creds_config.ini
+    echo "token = ${SF_TKN_PROD}" >> ebesync/Config/creds_config.ini
+    echo "[SF-DEV]" >> ebesync/Config/creds_config.ini
+    echo "username = ${SF_UN_DEV}" >> ebesync/Config/creds_config.ini
+    echo "password = ${SF_PWD_DEV}" >> ebesync/Config/creds_config.ini
+    echo "token = ${SF_TKN_DEV}" >> ebesync/Config/creds_config.ini
+    echo "[EBE]" >> ebesync/Config/creds_config.ini
+    echo "username = ${EBE_UN}" >> ebesync/Config/creds_config.ini
+    echo "password = ${EBE_PWD}" >> ebesync/Config/creds_config.ini
 }
