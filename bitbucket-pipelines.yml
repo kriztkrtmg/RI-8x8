@@ -26,7 +26,7 @@ pipelines:
           script:
              - source Config/bitbucket-script.sh
              - run_script
-             - cat ebesync/Config/config.ini
+             - cat ebesync/Config/creds_config.ini
              - docker build -t project-ebe-sync-prod:ebe-sync-image-prod ebesync/
              - pipe: atlassian/aws-ecr-push-image:2.4.2
                variables:
