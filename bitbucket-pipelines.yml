@@ -4,11 +4,25 @@ pipelines:
   branches:
     develop:
       - step:
-          name: Create config file and date range
+          name: Build and Push EBE Docker Image
           script:
-            - echo "$(date +"%Y-%m-%d %H:%M:%S") - Starting the process..."
-            - CURRENT_TIME=$(date +"%Y-%m-%d %H:%M:%S")
-            - START_OF_DAY=$(date +"%Y-%m-%d 00:00:00")
-            - echo "Printing Date..."
-            - echo "Current time:" $CURRENT_TIME
-            - echo "Start of the day:" $START_OF_DAY
+             - mkdir -p ebesync/{Config,Connector,Services}
+             - cp -rf Config/agentMap.json ebesync/Config/
+             - cp -rf Config/ebe_config.py ebesync/Config/
+             - cp -rf Connector/*.py ebesync/Connector/
+             - cp -rf Services/*.py ebesync/Services/
+             - cp -rf ebe_runner.py ebesync/
+             - cp -rf requirements.txt ebesync/
+             - cp -rf DockerFile ebesync/
+             - echo "[SF-PROD]" > datasync/Config/config.ini
+             - echo "username = ${SF_UN_PROD}" >> datasync/Config/config.ini
+             - echo "password = ${SF_PWD_PROD}" >> datasync/Config/config.ini
+             - echo "token = ${SF_TKN_PROD}" >> datasync/Config/config.ini
+             - echo "[SF-DEV]" >> datasync/Config/config.ini
+             - echo "username = ${SF_UN_DEV}" >> datasync/Config/config.ini
+             - echo "password = ${SF_PWD_DEV}" >> datasync/Config/config.ini
+             - echo "token = ${SF_TKN_DEV}" >> datasync/Config/config.ini
+             - echo "[EBE]" >> datasync/Config/config.ini
+             - echo "username = ${EBE_UN}" >> datasync/Config/config.ini
+             - echo "password = ${EBE_PWD}" >> datasync/Config/config.ini
+             - cat config.ini
