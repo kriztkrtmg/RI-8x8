@@ -68,9 +68,12 @@ class EBEMetadataServiceClass():
     
     def appendAccountContact(self, record_df):
         phone_numbers = tuple(record_df['Customer_Number__c'].dropna().unique())
+        phone_numbers_str = ",".join([f"'{phone}'" for phone in phone_numbers])
         # Get Salesforce Contacts
-        query_str = f"SELECT Id, Normalized_Phone_Number__c, AccountId FROM Contact WHERE Normalized_Phone_Number__c IN {phone_numbers}"
+        query_str = f"SELECT Id, Normalized_Phone_Number__c, AccountId FROM Contact WHERE Normalized_Phone_Number__c IN ({phone_numbers_str})"
         query_response = self.sf_conn.query_all(query_str)
+        if query_response['totalSize'] == 0:
+            return record_df
         temp_df = pd.DataFrame(query_response['records']).drop(columns=['attributes'])
         temp_df = temp_df.rename(columns={'Id': 'Contact__c', 'AccountId' : 'Account__c', 'Normalized_Phone_Number__c': 'Customer_Number__c'})
         merged_df = pd.merge(record_df, temp_df, on='Customer_Number__c', how='left')

@@ -28,6 +28,8 @@ startDt = startDt.strftime("%Y-%m-%dT%H:%M:%S.000Z")
 finishDt = finishDt.strftime("%Y-%m-%dT%H:%M:%S.999Z")
 
 if __name__ == '__main__':
+    print(f"Start DateTime: {startDt}")
+    print(f"Finish DateTime: {finishDt}")
     
     integration = EightByEightIntegration(
         env=env,
