@@ -10,31 +10,28 @@ from Connector.salesforce_connector import SFConnectionClass
 
 
 class EightByEightIntegration():
-    def __init__(self, env, start_date, finish_date):
+    def __init__(self, env, start_date, finish_date, start_date_for_Survey):
         self.env = env
         self.start_date = start_date
         self.finish_date = finish_date
+        self.start_date_for_Survey = start_date_for_Survey
         self.sf_conn = SFConnectionClass(env).get_connection()
-        self.analytics_class = EBEAnalyticsIdService(startDt=start_date, finishDt=finish_date)
+        self.analytics_class = EBEAnalyticsIdService(startDt=start_date, finishDt=finish_date, startDtForSurvey=start_date_for_Survey)
         self.metadata_class = EBEMetadataServiceClass(self.sf_conn)
 
     def process_interactions(self):
-        interaction_id = self.analytics_class.getId('Interaction')
+        interaction_id = self.analytics_class.getId('Interaction', self.start_date)
         interaction_details = EBEInteractionServiceClass(interaction_id, self.sf_conn).getInteractionDetails()
-
-        if not interaction_details:
-            print('No new interactions found. No further process needed.')
-            sys.exit(1)
-
         return interaction_details
 
     def process_surveys(self):
-        survey_id = self.analytics_class.getId('Survey')
-        survey_details = EBESurveyServiceClass(survey_id).getSurveyDetails()
+        survey_id = self.analytics_class.getId('Survey', self.start_date_for_Survey)
+        survey_details = EBESurveyServiceClass(survey_id, self.sf_conn).getSurveyDetails()
+
         return survey_details
 
-    def process_metadata(self, interaction_details, survey_details):
-        metadata_df = self.metadata_class.get_metadata(interaction_details, survey_details)
+    def process_metadata(self, details, metaType):
+        metadata_df = self.metadata_class.get_metadata(details, metaType)
         return metadata_df
     
     async def get_recording_object_info_async(self, data_frame):
@@ -72,9 +69,20 @@ class EightByEightIntegration():
 
     def run(self):
         interaction_details = self.process_interactions()
-        print(interaction_details)
-        # survey_details = self.process_surveys()
+        if interaction_details:
+            interaction_df = self.process_metadata(interaction_details, 'Interaction')
+            interaction_df = asyncio.run(self.get_recording_object_info_async(interaction_df))
+            result_df = self.metadata_class.insert_metadata(interaction_df)
+        else:
+            print('No new interactions found.')
         
-        # metadata_df = self.process_metadata(interaction_details, survey_details)
-        # metadata_df = asyncio.run(self.get_recording_object_info_async(metadata_df))
-        # return metadata_df
+        survey_details = self.process_surveys()
+        if survey_details:
+            survey_df = self.process_metadata(survey_details, 'Survey')
+            if survey_df.empty:
+                print('No survey information to update.')
+            else:
+                print(survey_df)
+                result_df = self.metadata_class.update_metadata(survey_df)
+        else:
+            print('No survey details found.')

@@ -6,7 +6,7 @@ from Services.ebeTokenService import EBETokenServiceClass
 
 class EBESurveyServiceClass():
 
-    def __init__(self, surveyId):
+    def __init__(self, surveyId, sf_conn):
         self.surveyId = surveyId
         self.endPoint = (
             f"{RI_EightByEight_Config.BASE_URL}/"
@@ -14,6 +14,7 @@ class EBESurveyServiceClass():
             f"{self.surveyId}/"
             f"{RI_EightByEight_Config.DATA_SIZE}"
         )
+        self.sf_conn = sf_conn
 
     def get_record_data_list(self, items):
         temp_data = {}
@@ -66,11 +67,6 @@ class EBESurveyServiceClass():
         return records
 
     def process_survey_details(self, response_data):
-        
-        if not response_data:
-            # No survey details found.
-            return []
-        
         record_data_list = []
         for survey in response_data:
             items = survey.get('items', [])
@@ -92,7 +88,9 @@ class EBESurveyServiceClass():
             )
         try:
             response_data = response.json()
-            return self.process_survey_details(response_data)
+            if response_data:
+                return self.process_survey_details(response_data)
+            return []
         except json.JSONDecodeError as e:
             raise Exception(f"Deserialization failed: {str(e)}")
         

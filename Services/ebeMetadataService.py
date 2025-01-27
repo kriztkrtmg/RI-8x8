@@ -37,7 +37,7 @@ class EBEMetadataServiceClass():
                        'interactionType', 'mediaType', 'outboundPhoneCode', 'outcome', 'participantName', 
                        'participantOfferAction', 'queueName', 'recordingLink', 'transactionId', 'wrapUpCodeText', 'abcde']
         integer_cols = ['results']
-        datetime_cols = ['time']
+        datetime_cols = ['creationTime','finishedTime']
         
         df_cols = mergedRecords.columns
         existing_str_columns = [col for col in string_cols if col in df_cols]
@@ -56,10 +56,11 @@ class EBEMetadataServiceClass():
             'InboundDir' : 'In Bound',
             'OutboundDir' : 'Out Bound'
         }
+        if 'direction' in mergedRecords.columns:
+            mergedRecords['direction'] = mergedRecords['direction'].map(direction_map)
 
-        mergedRecords['direction'] = mergedRecords['direction'].map(direction_map)
-
-        mergedRecords['customerNumber'] = mergedRecords['customerNumber'].apply(self.processCustomerNumber)
+        if 'customerNumber' in mergedRecords.columns:
+            mergedRecords['customerNumber'] = mergedRecords['customerNumber'].apply(self.processCustomerNumber)
 
         # Map needed columns
         required_keys = [col for col in df_cols if col in  RI_EightByEight_Config.KEY_MAPPING.keys()]
@@ -103,9 +104,50 @@ class EBEMetadataServiceClass():
         record_df['Insert_Error_Message'] = error_msgs
         print(f"Total Call_Logs__c records inserted : {len(record_df['Call_Id'].dropna().unique())}")
         return record_df
+    
+    def update_metadata(self, record_df):
+        BATCH_SIZE = 500
+        list_of_records = [{k: v for k, v in record.items() if not pd.isna(v)} for record in record_df.to_dict(orient='records')]
+        print(f"Number of Call_Logs__c records to update for survey : {len(list_of_records)}")
+        updated_ids = []
+        error_msgs = []
+        for i in range(0, len(list_of_records), BATCH_SIZE):
+            batch_records = list_of_records[i:i+BATCH_SIZE]
+            print(f"Processing Batch {i//BATCH_SIZE + 1} - Records {i+1} to {min(i+BATCH_SIZE, len(list_of_records))}")
+            response = self.sf_conn.bulk.Call_Log__c.update(batch_records)
+            if response:
+                for item in response:
+                    if item.get('success'):
+                        updated_ids.append(item['id'])
+                        error_msgs.append(None)
+                    else:
+                        updated_ids.append(None)
+                        error_msgs.append(item.get('errors'))
 
-    def get_metadata(self, interation_details, survey_details):
-        mergedRecords = self.mergeDetails(interation_details, survey_details)
-        transformed_records = self.transformDetails(mergedRecords)
-        total_records = self.appendAccountContact(transformed_records)
-        return total_records
+        print(f"Total Call_Logs__c records updated : {len(updated_ids)}")
+        return record_df
+    
+    def append_survey(self, survey_df):
+        query_str = "SELECT Id, Interaction_Id__c from Call_Log__c WHERE CSAT_Score__c = null"
+        query_response = self.sf_conn.query_all(query_str)
+        if query_response['totalSize'] == 0:
+            return pd.DataFrame()
+        sf_record_df = pd.DataFrame(query_response['records']).drop(columns=['attributes'])
+        sf_record_df = sf_record_df[sf_record_df['Interaction_Id__c'].isin(survey_df['Interaction_Id__c'])]
+        if sf_record_df.empty:
+            return pd.DataFrame()
+        merged_df = pd.merge(sf_record_df, survey_df, on='Interaction_Id__c', how='left')
+        merged_df = merged_df.drop(columns=['Interaction_Id__c'])
+        return merged_df
+        
+    def get_metadata(self, details, metaType):
+        details_df = pd.DataFrame(details)
+        if metaType == 'Interaction':
+            transformed_records = self.transformDetails(details_df)
+            return transformed_records
+        if metaType == 'Survey':
+            transformed_records = self.transformDetails(details_df)
+            survey_df = self.append_survey(transformed_records)
+            return survey_df
+            
+        # total_records = self.appendAccountContact(transformed_records)

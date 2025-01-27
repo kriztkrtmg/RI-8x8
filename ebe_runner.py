@@ -1,8 +1,7 @@
 
 
 import argparse
-import pandas as pd
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from Services.ebeIntegrationService import EightByEightIntegration
 
@@ -26,25 +25,22 @@ if args.finishDate:
 else:
     finishDt = datetime.now()
 
+startDtForSurvey = startDt - timedelta(days=2)
+startDtForSurvey = startDtForSurvey.strftime("%Y-%m-%dT%H:%M:%S.000Z")
 startDt = startDt.strftime("%Y-%m-%dT%H:%M:%S.000Z")
 finishDt = finishDt.strftime("%Y-%m-%dT%H:%M:%S.999Z")
 
 if __name__ == '__main__':
-    print(f"Start DateTime: {startDt}")
-    print(f"Finish DateTime: {finishDt}")
-    
+
     if sync_process == "ebe":
         integration = EightByEightIntegration(
             env=env,
             start_date=startDt,
-            finish_date=finishDt
+            finish_date=finishDt,
+            start_date_for_Survey=startDtForSurvey
+            
         )
-        metadata_df = integration.run()
-        print(metadata_df)
-        # Insert the metaData into Salesforce
-        # result_df = integration.metadata_class.insert_metadata(metadata_df)
-        # result_df.to_csv('InsertedData.csv', index=False)
-        # result_df = pd.read_csv('InsertedData.csv', dtype=str)
+        integration.run()
         
     if sync_process == "openai":
         print("This is the process for openai sync.")

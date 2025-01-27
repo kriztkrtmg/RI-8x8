@@ -9,9 +9,10 @@ class EBEAnalyticsIdService():
     def __init__(self, **kwargs):
         self.startDt = kwargs.get("startDt")
         self.finishDt = kwargs.get("finishDt")
+        self.startDtForSurvey = kwargs.get("startDtForSurvey")
         self.endPoint = f"{RI_EightByEight_Config.BASE_URL}/{RI_EightByEight_Config.ANALYTICS_ENDPOINT}"
 
-    def buildRequestBodyMap(self, analyticsType):
+    def buildRequestBodyMap(self, analyticsType, startingDt):
         config_map = {
             "Interaction": {
                 "title": RI_EightByEight_Config.INTERACTION_TITLE,
@@ -28,7 +29,7 @@ class EBEAnalyticsIdService():
         }
         request_body_map = {
             "dateRange": {
-                "start": self.startDt,
+                "start": startingDt,
                 "end": self.finishDt
             },
             "timezone": RI_EightByEight_Config.TIME_ZONE
@@ -40,7 +41,7 @@ class EBEAnalyticsIdService():
 
         return request_body_map
 
-    def getId(self, analyticsType):
+    def getId(self, analyticsType, startingDt):
         ebe_token_class = EBETokenServiceClass()
         access_token = ebe_token_class.get_ebe_token()
         
@@ -49,7 +50,7 @@ class EBEAnalyticsIdService():
             "Content-Type": "application/json",
         }
 
-        request_body = self.buildRequestBodyMap(analyticsType)
+        request_body = self.buildRequestBodyMap(analyticsType, startingDt)
         
         response = requests.post(self.endPoint, headers=headers, json=request_body)
 

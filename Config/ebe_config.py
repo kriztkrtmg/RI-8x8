@@ -41,7 +41,6 @@ class RI_EightByEight_Config:
         'participantName',
         'participantOfferAction',
         'queueName',
-        'time',
         'transactionId',
         'wrapUpCodeText'
     ]
@@ -65,7 +64,8 @@ class RI_EightByEight_Config:
         'outboundPhoneCode': 'Outbound_Phone_Code__c',
         'outcome': 'Outcome__c',
         'queueName': 'Queue_Name__c',
-        'time': 'Interaction_Creation_Time__c',
+        'creationTime': 'Interaction_Creation_Time__c',
+        'finishedTime': 'Interaction_Finished_Time__c',
         'transactionId': 'Transaction_Id__c',
         'wrapUpCodeText': 'Call_Reason__c',
         

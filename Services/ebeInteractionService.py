@@ -105,14 +105,14 @@ class EBEInteractionServiceClass():
                     value = ', '.join(map(str, value)) if value else ''
 
             if key == 'time' and isinstance(value, str):
-                interaction_date_time = self.parse_value_to_datetime(value)
-                record_data[key] = interaction_date_time
                 continue
             if key == 'creationTime' and isinstance(value, str):
                 creation_date_time = self.parse_value_to_datetime(value)
+                record_data[key] = creation_date_time
                 continue
             if key == 'finishedTime' and isinstance(value, str):
                 finished_date_time = self.parse_value_to_datetime(value)
+                record_data[key] = finished_date_time
                 continue
         
             if creation_date_time and finished_date_time:
@@ -131,11 +131,9 @@ class EBEInteractionServiceClass():
         new_record_df = pd.DataFrame(record_data_list)
         query_str = "SELECT Id, Interaction_Id__c from Call_Log__c"
         query_response = self.sf_conn.query_all(query_str)
-        existing_record_df = pd.DataFrame(query_response['records'])
-        
-        if not existing_record_df.empty:
+        if query_response['totalSize'] != 0:
+            existing_record_df = pd.DataFrame(query_response['records']).drop(columns=['attributes'])
             new_record_df = new_record_df[~new_record_df['interactionId'].isin(existing_record_df['Interaction_Id__c'])]
-        
         return new_record_df.to_dict('records')
 
     def process_interaction_details(self, response_data):
@@ -169,4 +167,3 @@ class EBEInteractionServiceClass():
             return []
         except json.JSONDecodeError as e:
             raise Exception(f"Deserialization failed: {str(e)}")
-        
