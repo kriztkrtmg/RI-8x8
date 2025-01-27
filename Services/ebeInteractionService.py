@@ -145,9 +145,10 @@ class EBEInteractionServiceClass():
             record_data = self.get_record_data(items)
             record_data['source'] = '8x8'
             record_data_list.append(record_data)
-        
-        filtered_record_data_list = self.filter_record_data_list(record_data_list)
-        return filtered_record_data_list
+        if record_data_list:
+            filtered_record_data_list = self.filter_record_data_list(record_data_list)
+            return filtered_record_data_list
+        return record_data_list
         
     def getInteractionDetails(self):
         ebe_token_class = EBETokenServiceClass()
@@ -163,7 +164,9 @@ class EBEInteractionServiceClass():
             )
         try:
             response_data = response.json()
-            return self.process_interaction_details(response_data)
+            if response_data:
+                return self.process_interaction_details(response_data)
+            return []
         except json.JSONDecodeError as e:
             raise Exception(f"Deserialization failed: {str(e)}")
         

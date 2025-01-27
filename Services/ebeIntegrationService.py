@@ -72,7 +72,9 @@ class EightByEightIntegration():
 
     def run(self):
         interaction_details = self.process_interactions()
-        survey_details = self.process_surveys()
-        metadata_df = self.process_metadata(interaction_details, survey_details)
-        metadata_df = asyncio.run(self.get_recording_object_info_async(metadata_df))
-        return metadata_df
+        print(interaction_details)
+        # survey_details = self.process_surveys()
+        
+        # metadata_df = self.process_metadata(interaction_details, survey_details)
+        # metadata_df = asyncio.run(self.get_recording_object_info_async(metadata_df))
+        # return metadata_df
