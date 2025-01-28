@@ -61,9 +61,10 @@ pipelines:
           name: Build and Push EBE Docker Image (Manual Run)
           script:
               - if [ "$BITBUCKET_BRANCH" = "master" ]; then
-                export ENV_SELECTOR="prod";
+                  export ENV_SELECTOR="prod";
                 else
-                export ENV_SELECTOR="dev";
+                  export ENV_SELECTOR="dev";
+                fi
               - echo "Running in $ENV_SELECTOR environment"
               - source util/bitbucket-script.sh
               - run_script
