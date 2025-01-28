@@ -55,26 +55,26 @@ pipelines:
                  TAGS: ebe-sync-image-prod
       - step: *Run-EBE-ECS-Task
     
-    custom:
-      manual-build-and-deploy:
-        - step:
-            name: Build and Push EBE Docker Image (Manual Run)
-            script:
-               - if [ "$BITBUCKET_BRANCH" = "master" ]; then
-                  export ENV_SELECTOR="prod";
-                 else
-                  export ENV_SELECTOR="dev";
-               - echo "Running in $ENV_SELECTOR environment"
-               - source util/bitbucket-script.sh
-               - run_script
-               - cat ebesync/Config/creds_config.ini
-               - docker build --build-arg ENV_ARG=$ENV_SELECTOR --build-arg PROCESS_ARG=ebe -t project-ebe-sync-prod:ebe-sync-image-prod ebesync/
-               - pipe: atlassian/aws-ecr-push-image:2.4.2
-                 variables:
-                  AWS_ACCESS_KEY_ID: $PROD_RI_AWS_ACCESS_KEY_ID
-                  AWS_SECRET_ACCESS_KEY: $PROD_RI_AWS_SECRET_ACCESS_KEY
-                  AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
-                  IMAGE_NAME: project-ebe-sync-prod
-                  TAGS: ebe-sync-image-prod
-        - step: *Run-EBE-ECS-Task
+  custom:
+    manual-build-and-deploy:
+      - step:
+          name: Build and Push EBE Docker Image (Manual Run)
+          script:
+              - if [ "$BITBUCKET_BRANCH" = "master" ]; then
+                export ENV_SELECTOR="prod";
+                else
+                export ENV_SELECTOR="dev";
+              - echo "Running in $ENV_SELECTOR environment"
+              - source util/bitbucket-script.sh
+              - run_script
+              - cat ebesync/Config/creds_config.ini
+              - docker build --build-arg ENV_ARG=$ENV_SELECTOR --build-arg PROCESS_ARG=ebe -t project-ebe-sync-prod:ebe-sync-image-prod ebesync/
+              - pipe: atlassian/aws-ecr-push-image:2.4.2
+                variables:
+                AWS_ACCESS_KEY_ID: $PROD_RI_AWS_ACCESS_KEY_ID
+                AWS_SECRET_ACCESS_KEY: $PROD_RI_AWS_SECRET_ACCESS_KEY
+                AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
+                IMAGE_NAME: project-ebe-sync-prod
+                TAGS: ebe-sync-image-prod
+      - step: *Run-EBE-ECS-Task
 
