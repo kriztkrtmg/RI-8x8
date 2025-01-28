@@ -65,7 +65,7 @@ pipelines:
                 else
                   export ENV_SELECTOR="dev";
                 fi
-              - echo "Running in $ENV_SELECTOR environment"
+              - echo "Running in environment:" $ENV_SELECTOR
               - source util/bitbucket-script.sh
               - run_script
               - cat ebesync/Config/creds_config.ini
