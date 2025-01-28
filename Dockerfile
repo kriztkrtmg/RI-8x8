@@ -4,6 +4,7 @@ COPY requirements.txt ebe_runner.py .
 COPY Config/ Config/
 COPY Connector/ Connector/
 COPY Services/ Services/
+COPY util/config.py util/
 RUN pip3 install --no-cache-dir -r requirements.txt
 
 ARG PROCESS_ARG
