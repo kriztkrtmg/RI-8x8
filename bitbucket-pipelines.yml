@@ -35,6 +35,10 @@ pipelines:
                  AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
                  IMAGE_NAME: project-ebe-sync-prod
                  TAGS: ebe-sync-image-prod
+          condition:
+            changesets:
+              includePaths:
+                - '**/*.py'
       - step: *Run-EBE-ECS-Task
 
     master:
@@ -52,4 +56,8 @@ pipelines:
                  AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
                  IMAGE_NAME: project-ebe-sync-prod
                  TAGS: ebe-sync-image-prod
+          condition:
+            changesets:
+              includePaths:
+                - '**/*.py'
       - step: *Run-EBE-ECS-Task
