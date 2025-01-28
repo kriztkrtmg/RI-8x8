@@ -1,5 +1,6 @@
 import re
 import pandas as pd
+from util.config import logger
 from Config.ebe_config import RI_EightByEight_Config
 
 class EBEMetadataServiceClass():
@@ -127,7 +128,7 @@ class EBEMetadataServiceClass():
         print(f"Total Call_Logs__c records updated : {len(updated_ids)}")
         return record_df
     
-    def append_survey(self, survey_df):
+    def attach_survey(self, survey_df):
         query_str = "SELECT Id, Interaction_Id__c from Call_Log__c WHERE CSAT_Score__c = null"
         query_response = self.sf_conn.query_all(query_str)
         if query_response['totalSize'] == 0:
@@ -143,11 +144,13 @@ class EBEMetadataServiceClass():
     def get_metadata(self, details, metaType):
         details_df = pd.DataFrame(details)
         if metaType == 'Interaction':
+            logger.info(f"Transforming Interaction Details...")
             transformed_records = self.transformDetails(details_df)
             return transformed_records
         if metaType == 'Survey':
+            logger.info(f"Transforming Survey Details...")
             transformed_records = self.transformDetails(details_df)
-            survey_df = self.append_survey(transformed_records)
+            survey_df = self.attach_survey(transformed_records)
             return survey_df
             
         # total_records = self.appendAccountContact(transformed_records)

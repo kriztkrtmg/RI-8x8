@@ -1,11 +1,10 @@
-import sys
 import asyncio
 from Services.ebeAnalyticsIdService import EBEAnalyticsIdService
 from Services.ebeInteractionService import EBEInteractionServiceClass
 from Services.ebeSurveyService import EBESurveyServiceClass
 from Services.ebeMetadataService import EBEMetadataServiceClass
 from Services.ebeRecordingService import EBERecordingServiceClass
-
+from util.config import logger
 from Connector.salesforce_connector import SFConnectionClass
 
 
@@ -71,7 +70,11 @@ class EightByEightIntegration():
         interaction_details = self.process_interactions()
         if interaction_details:
             interaction_df = self.process_metadata(interaction_details, 'Interaction')
+
+            logger.info(f"Fetching recording objects of interaction details...")
             interaction_df = asyncio.run(self.get_recording_object_info_async(interaction_df))
+
+            logger.info(f"Inserting Call_Log__c records with Interaction Details...")
             result_df = self.metadata_class.insert_metadata(interaction_df)
         else:
             print('No new interactions found.')
@@ -82,7 +85,7 @@ class EightByEightIntegration():
             if survey_df.empty:
                 print('No survey information to update.')
             else:
-                print(survey_df)
+                logger.info(f"Updating Call_Log__c records with Survey Details...")
                 result_df = self.metadata_class.update_metadata(survey_df)
         else:
             print('No survey details found.')

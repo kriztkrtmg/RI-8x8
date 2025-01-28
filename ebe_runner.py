@@ -1,12 +1,12 @@
 
-
 import argparse
 from datetime import datetime, timedelta
+from util.config import logger
 
 from Services.ebeIntegrationService import EightByEightIntegration
 
 parser = argparse.ArgumentParser(description='8x8 integration with OpenAI models')
-parser.add_argument('--environment', '-env', default='dev')
+parser.add_argument('--environment', '-env', default='dev', choices=['dev', 'qa', 'prod'])
 parser.add_argument('--startDate', '-s', help='Start date in "YYYY-MM-DD HH:MM:SS" format.')
 parser.add_argument('--finishDate', '-f', help='Start date in "YYYY-MM-DD HH:MM:SS" format.')
 parser.add_argument('--process', '-p', help='Process Definition', choices=['ebe', 'openai'])
@@ -32,7 +32,12 @@ finishDt = finishDt.strftime("%Y-%m-%dT%H:%M:%S.999Z")
 
 if __name__ == '__main__':
 
+    logger.info(f"Start Time of Interaction : {startDt}")
+    logger.info(f"Start Time of Survey : {startDtForSurvey}")
+    logger.info(f"Finish Time of Interaction & Survey : {finishDt}")
+
     if sync_process == "ebe":
+        logger.info(f"Processing Interaction & Survey details...")
         integration = EightByEightIntegration(
             env=env,
             start_date=startDt,
@@ -41,6 +46,7 @@ if __name__ == '__main__':
             
         )
         integration.run()
+        logger.info(f"Interaction & Survey process completed...")
         
     if sync_process == "openai":
         print("This is the process for openai sync.")

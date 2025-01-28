@@ -3,6 +3,7 @@ import requests
 import pandas as pd
 from datetime import datetime
 from Config.ebe_config import RI_EightByEight_Config
+from util.config import logger
 from Services.ebeTokenService import EBETokenServiceClass
 
 class EBEInteractionServiceClass():
@@ -161,6 +162,7 @@ class EBEInteractionServiceClass():
                 f"Failed to fetch Interaction Details. Status: {response.status_code} - {response.text}"
             )
         try:
+            logger.info(f"Fetching Interaction Details...")
             response_data = response.json()
             if response_data:
                 return self.process_interaction_details(response_data)
