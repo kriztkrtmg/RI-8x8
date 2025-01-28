@@ -24,7 +24,7 @@ pipelines:
       - step:
           name: Build and Push EBE Docker Image
           script:
-             - source Config/bitbucket-script.sh
+             - source util/bitbucket-script.sh
              - run_script
              - cat ebesync/Config/creds_config.ini
              - docker build --build-arg ENV_ARG=dev --build-arg PROCESS_ARG=ebe -t project-ebe-sync-prod:ebe-sync-image-prod ebesync/
@@ -41,7 +41,7 @@ pipelines:
       - step:
           name: Build and Push EBE Docker Image
           script:
-             - source Config/bitbucket-script.sh
+             - source util/bitbucket-script.sh
              - run_script
              - cat ebesync/Config/creds_config.ini
              - docker build --build-arg ENV_ARG=prod --build-arg PROCESS_ARG=ebe -t project-ebe-sync-prod:ebe-sync-image-prod ebesync/
@@ -64,7 +64,7 @@ pipelines:
                  else
                   export ENV_SELECTOR="dev";
 
-               - source Config/bitbucket-script.sh
+               - source util/bitbucket-script.sh
                - run_script
                - cat ebesync/Config/creds_config.ini
                - docker build --build-arg ENV_ARG=$ENV_SELECTOR --build-arg PROCESS_ARG=ebe -t project-ebe-sync-prod:ebe-sync-image-prod ebesync/
