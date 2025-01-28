@@ -27,6 +27,7 @@ pipelines:
              - source util/bitbucket-script.sh
              - run_script
              - cat ebesync/Config/creds_config.ini
+             - cat ebesync
              - docker build --build-arg ENV_ARG=dev --build-arg PROCESS_ARG=ebe -t project-ebe-sync-prod:ebe-sync-image-prod ebesync/
              - pipe: atlassian/aws-ecr-push-image:2.4.2
                variables:
@@ -35,7 +36,7 @@ pipelines:
                  AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
                  IMAGE_NAME: project-ebe-sync-prod
                  TAGS: ebe-sync-image-prod
-      - step: *Run-EBE-ECS-Task
+      
 
     master:
       - step:
