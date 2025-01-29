@@ -12,11 +12,24 @@ definitions:
       - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
       - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
       - |
-          aws ecs run-task --cluster $ECS_CLUSTER \
+          TASK_ARN=$(aws ecs run-task --cluster $ECS_CLUSTER \
           --task-definition $ECS_EBE_TASK_DEFINITION \
           --launch-type FARGATE \
           --count 1 \
-          --network-configuration "awsvpcConfiguration={subnets=[$PROD_ECS_PRIVATE_1A, $PROD_ECS_PRIVATE_1B],securityGroups=[$SECURITY_GROUP],assignPublicIp=ENABLED}"
+          --network-configuration "awsvpcConfiguration={subnets=[$PROD_ECS_PRIVATE_1A, $PROD_ECS_PRIVATE_1B],securityGroups=[$SECURITY_GROUP],assignPublicIp=ENABLED}" \
+          --query "tasks[0].taskArn" --output text)
+
+          echo "ECS Task ARN: $TASK_ARN"
+          echo "Waiting for the task to complete..."
+          while true; do
+            STATUS=$(aws ecs describe-tasks --cluster $ECS_CLUSTER --tasks $TASK_ARN --query "tasks[0].lastStatus" --output text)
+            echo "Current status: $STATUS"
+            if [ "$STATUS" == "STOPPED" ]; then
+             echo "ECS Task has completed."
+             break
+            fi
+            sleep 10
+          done
 
 pipelines:
   branches:
@@ -36,6 +49,10 @@ pipelines:
                  IMAGE_NAME: project-ebe-sync-prod
                  TAGS: ebe-sync-image-prod
       - step: *Run-EBE-ECS-Task
+      - step:
+          name: Confirm task Completion
+          script:
+            - echo "This step runs after the EBE task completion..."
       
 
     master:
