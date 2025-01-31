@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from util.config import logger
 
 from Services.ebeIntegrationService import EightByEightIntegration
+# from Services.aiService import AIServiceClass
 
 parser = argparse.ArgumentParser(description='8x8 integration with OpenAI models')
 parser.add_argument('--environment', '-env', default='dev', choices=['dev', 'qa', 'prod'])
@@ -15,15 +16,15 @@ args = parser.parse_args()
 env = args.environment
 sync_process = args.process
 
-if args.startDate:
-    startDt = datetime.strptime(args.startDate, "%Y-%m-%d %H:%M:%S")
-else:
-    startDt = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-
 if args.finishDate:
     finishDt = datetime.strptime(args.finishDate, "%Y-%m-%d %H:%M:%S")
 else:
     finishDt = datetime.now()
+
+if args.startDate:
+    startDt = datetime.strptime(args.startDate, "%Y-%m-%d %H:%M:%S")
+else:
+    startDt = (finishDt - timedelta(hours=6)).replace(minute=0, second=0, microsecond=0)
 
 startDtForSurvey = startDt - timedelta(days=2)
 startDtForSurvey = startDtForSurvey.strftime("%Y-%m-%dT%H:%M:%S.000Z")
@@ -48,8 +49,17 @@ if __name__ == '__main__':
         integration.run()
         logger.info(f"Interaction & Survey process completed...")
         
-    if sync_process == "openai":
-        print("This is the process for openai sync.")
+    # if sync_process == "openai":
+    #     logger.info(f"Processing OpenAI Services...")
+    #     aiService = AIServiceClass(
+    #         env=env,
+    #         start_date=startDt,
+    #         finish_date=finishDt,
+    #     )
+
+    #     aiService.run()
+    #     logger.info(f" OpenAI Services Completed...")
+        
     
     
     
