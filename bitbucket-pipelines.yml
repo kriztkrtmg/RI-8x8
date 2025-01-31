@@ -33,26 +33,26 @@ definitions:
 
 pipelines:
   branches:
-    develop:
-      - step:
-          name: Build and Push EBE Docker Image
-          script:
-             - source util/bitbucket-script.sh
-             - run_script
-             - cat ebesync/Config/creds_config.ini
-             - docker build --build-arg ENV_ARG=dev --build-arg PROCESS_ARG=ebe -t project-ebe-sync-prod:ebe-sync-image-prod ebesync/
-             - pipe: atlassian/aws-ecr-push-image:2.4.2
-               variables:
-                 AWS_ACCESS_KEY_ID: $PROD_RI_AWS_ACCESS_KEY_ID
-                 AWS_SECRET_ACCESS_KEY: $PROD_RI_AWS_SECRET_ACCESS_KEY
-                 AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
-                 IMAGE_NAME: project-ebe-sync-prod
-                 TAGS: ebe-sync-image-prod
-      - step: *Run-EBE-ECS-Task
-      - step:
-          name: Confirm task Completion
-          script:
-            - echo "This step runs after the EBE task completion..."
+    # develop:
+    #   - step:
+    #       name: Build and Push EBE Docker Image
+    #       script:
+    #          - source util/bitbucket-script.sh
+    #          - run_script
+    #          - cat ebesync/Config/creds_config.ini
+    #          - docker build --build-arg ENV_ARG=dev --build-arg PROCESS_ARG=ebe -t project-ebe-sync-prod:ebe-sync-image-prod ebesync/
+    #          - pipe: atlassian/aws-ecr-push-image:2.4.2
+    #            variables:
+    #              AWS_ACCESS_KEY_ID: $PROD_RI_AWS_ACCESS_KEY_ID
+    #              AWS_SECRET_ACCESS_KEY: $PROD_RI_AWS_SECRET_ACCESS_KEY
+    #              AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
+    #              IMAGE_NAME: project-ebe-sync-prod
+    #              TAGS: ebe-sync-image-prod
+    #   - step: *Run-EBE-ECS-Task
+    #   - step:
+    #       name: Confirm task Completion
+    #       script:
+    #         - echo "This step runs after the EBE task completion..."
       
 
     master:
