@@ -120,7 +120,7 @@ class EBEInteractionServiceClass():
                 record_data['duration'] = self.get_duration(creation_date_time, finished_date_time)
 
             if key == 'interactionId' and isinstance(value, str):
-                record_data['recordingLink'] = f"{RI_EightByEight_Config.RECORDING_LINK_ENDPOINT}/{value}"
+                record_data['recordingLink'] = f"{RI_EightByEight_Config.RECORDING_LINK_ENDPOINT}{value}"
             
             if value:
                 record_data[key] = value
