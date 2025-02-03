@@ -99,4 +99,6 @@ pipelines:
                 IMAGE_NAME: project-ebe-sync-prod
                 TAGS: ebe-sync-image-prod
       - step: *Run-EBE-ECS-Task
-
+    
+    schedule-run:
+      - step: *Run-EBE-ECS-Task
