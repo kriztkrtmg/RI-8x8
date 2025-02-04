@@ -21,4 +21,6 @@ run_script() {
     echo "[EBE]" >> ebesync/Config/creds_config.ini
     echo "username = ${EBE_UN}" >> ebesync/Config/creds_config.ini
     echo "password = ${EBE_PWD}" >> ebesync/Config/creds_config.ini
+    echo "[OPENAI]" >> ebesync/Config/creds_config.ini
+    echo "api_key = ${OPENAI_API_KEY}" >> ebesync/Config/creds_config.ini
 }

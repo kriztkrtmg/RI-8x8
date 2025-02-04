@@ -1,0 +1,126 @@
+import os
+import boto3
+import httpx
+from util.config import logger
+from Config.ebe_config import RI_EightByEight_Config
+from Services.ebeTokenService import EBETokenServiceClass
+from Services.openAIService import OpenAIServiceClass
+
+class EBEContentServiceClass():
+
+    def __init__(self, env):
+        self.get_id_endpoint = (
+            f"{RI_EightByEight_Config.BASE_URL}/"
+            f"{RI_EightByEight_Config.RECORDING_OBJECT_CONTENT_ENDPOINT}"
+        )
+        self.token_class = EBETokenServiceClass()
+        self.s3_client = boto3.client('s3')
+        self.bucket_name = 'ri.data.eightbyeight.prod' if env == 'prod' else 'ri.data.eightbyeight.nonprod'
+        self.txt_file_name = 'complete_diarization.txt'
+        self.s3_url = 'https://s3.us-east-1.amazonaws.com'
+        self.file_dir = os.path.dirname(os.path.realpath(__file__))
+        self.root_dir = os.path.dirname(os.path.realpath(self.file_dir))
+
+        self.open_ai_class = OpenAIServiceClass()
+
+
+    def check_file_exists(self, file_key):
+        response = self.s3_client.list_objects_v2(Bucket=self.bucket_name, Prefix=file_key, MaxKeys=1)
+        if 'Contents' in response:
+            for obj in response['Contents']:
+                if obj['Key'] == file_key:
+                    return True
+        return False
+    
+    def create_s3_folder(self, folder_key):
+        try:
+            response = self.s3_client.list_objects_v2(Bucket=self.bucket_name, Prefix=folder_key, MaxKeys=1)
+            if 'Contents' not in response:
+                return True
+            self.s3_client.put_object(Bucket=self.bucket_name, Key=folder_key)
+            return True
+        except Exception as e:
+            logger.error(f"Error creating folder {folder_key}: {str(e)}")
+            return False
+    
+    def upload_audio_to_s3(self, file_key, response):
+        if not self.check_file_exists(file_key):
+            self.s3_client.put_object(Bucket=self.bucket_name, Key=file_key, Body=response.content)
+
+    
+    def store_diarization_text(self, folder_key, diarized_content):
+        file_key = f"{folder_key}{self.txt_file_name}"
+        try:
+            if not self.check_file_exists(file_key):
+                self.s3_client.put_object(Bucket=self.bucket_name,Key=file_key,Body=diarized_content,ContentType="text/plain")
+                # ContentDisposition=f"attachment; filename={self.txt_file_name}"
+                # If we set ContentDisposition, then it will be downloaded.
+                # If we don't set ContentDisposition, then it will be displayed in the browser new tab.
+            object_url = f"{self.s3_url}/{self.bucket_name}/{file_key}"
+            return object_url
+        except Exception as e:
+            logger.error(f"Error storing diarization text for {folder_key}: {str(e)}")
+            return None
+
+    def store_audio_and_get_diarize(self, folder_key, recordingId, agent_name):
+
+        ebe_token = self.token_class.get_ebe_token()
+        headers = {'Authorization': f"Bearer {ebe_token}"}
+        full_url = f"{self.get_id_endpoint}/{recordingId}/content"
+        
+        with httpx.Client() as client:
+            response = client.get(full_url, headers=headers)
+        
+        if response.status_code == 200:
+            content_disposition = response.headers.get('content-disposition', '')
+            filename = content_disposition.split('filename=')[-1].strip('\"')
+            file_key = f"{folder_key}{filename}"
+
+            self.upload_audio_to_s3(file_key, response)
+
+            temp_file_path = os.path.join(self.root_dir,'util',filename)
+            with open(temp_file_path, 'wb') as file:
+                file.write(response.content)
+
+            return self.open_ai_class.get_diarization(temp_file_path, agent_name)
+        return None
+        
+    def process_recording_content(self, record):
+
+        interactionId = record['Interaction_Id__c']
+        data = {
+            "Interaction_Id__c" : interactionId,
+            "Transcript_Link__c" : None,
+            "Summary__c" : None,
+            "Sentiment__c": None,
+            "Call_Reason_Automated__c": None,
+            "Resolution__c": None
+        }
+        
+        recordingIds = record['Recording_Ids__c'].split(', ')
+        diarizationSpeakers = record['Diarization_Speakers__c'].split(', ')
+        folder_key = f"{interactionId}/"
+
+        if not self.create_s3_folder(folder_key):
+            return data
+        
+        diarization_texts = [self.store_audio_and_get_diarize(folder_key, rec_id, speaker)
+                    for rec_id, speaker in zip(recordingIds, diarizationSpeakers)]
+        
+        diarization_texts = [text for text in diarization_texts if text is not None]
+
+        if not diarization_texts:
+            print(f"No diarization text for {interactionId}, skipping upload.")
+            return data
+        
+        cleaned_texts = [text.strip("```") for text in diarization_texts]
+        complete_diarization = f"``` {' '.join(cleaned_texts)} ```"
+
+        if complete_diarization:
+            data['Transcript_Link__c'] = self.store_diarization_text(folder_key, complete_diarization)
+            data['Summary__c'] = self.open_ai_class.get_category_response(complete_diarization, 'summary')
+            data['Sentiment__c'] = self.open_ai_class.get_category_response(complete_diarization, 'sentiment')
+            data['Call_Reason_Automated__c'] = self.open_ai_class.get_category_response(complete_diarization, 'call_reason')
+            data['Resolution__c'] = self.open_ai_class.get_category_response(complete_diarization, 'resolution')
+            
+        return data

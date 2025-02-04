@@ -1,0 +1,99 @@
+import os
+import json
+from openai import OpenAI
+from util.config import logger
+from configparser import ConfigParser
+from Config.openai_config import RI_OpenAI_Config
+
+
+class OpenAIServiceClass():
+
+    def __init__(self):
+        self.txt_file_name = 'complete_diarization.txt'
+        self.file_dir = os.path.dirname(os.path.realpath(__file__))
+        self.root_dir = os.path.dirname(os.path.realpath(self.file_dir))
+        self.config_file_path = os.path.join(self.root_dir,'Config','creds_config.ini')
+        self.temp_file_path = os.path.join(self.root_dir,'util','temp_audio.mp3')
+
+        CONFIG = ConfigParser()
+        CONFIG.read(self.config_file_path)
+        self.config = CONFIG
+        self.config = self.config['OPENAI']
+        self.api_key = self.config['api_key']
+        self.openai_client = OpenAI(api_key=self.api_key)
+
+
+    def get_chat_answer(self, prompt_command, prompt_data):
+        try:
+            completion = self.openai_client.chat.completions.create(
+                model="gpt-4o",
+                messages=[
+                    {"role": "system", "content": prompt_command},
+                    {"role": "user", "content": prompt_data}
+                ]
+            )
+            response_text = completion.choices[0].message.content
+            return response_text
+        except Exception as e:
+            logger.error(f"Error occurred while getting chat answer: {str(e)}")
+            return None
+        
+    def diarize_recording(self, transcripted_text, agent_name):
+        diarization_prompt = RI_OpenAI_Config.get_diarization_prompt(agent_name=agent_name)
+        return self.get_chat_answer(diarization_prompt, transcripted_text)
+    
+    def post_process_response(self, method, response_data):
+
+        if not isinstance(response_data, str):
+            return response_data
+        
+        normalized_response = response_data.lower()
+
+        if method == 'resolution':
+            return "Unresolved" if "unresolved" in normalized_response else "Resolved"
+
+        if method == 'sentiment':
+            if "positive" in normalized_response:
+                return "Positive"
+            elif "negative" in normalized_response:
+                return "Negative"
+            return "Neutral"
+
+    def get_category_response(self, diarized_text, method):
+        prompt_map = {
+            'summary': RI_OpenAI_Config.SUMMARY_PROMPT,
+            'call_reason': RI_OpenAI_Config.REASONING_PROMPT,
+            'resolution': RI_OpenAI_Config.RESOLUTION_PROMPT,
+            'sentiment': RI_OpenAI_Config.SENTIMENT_PROMPT
+        }
+        prompt_command = prompt_map.get(method)
+        response_data = self.get_chat_answer(prompt_command, diarized_text)
+        if method in {'resolution', 'sentiment'}:
+            response_data = self.post_process_response(method, response_data)
+        return response_data
+    
+    
+    def get_transcriptions(self, file_path):
+        try:
+            with open(file_path, "rb") as audio_file:
+                transcription = self.openai_client.audio.transcriptions.create(
+                    file=audio_file,
+                    model="whisper-1",
+                    response_format="verbose_json"
+                )
+            segments_dict = [segment.model_dump(mode="json") for segment in transcription.segments]
+            segments_str = json.dumps(segments_dict)
+            return segments_str
+        except Exception as e:
+            logger.error(f"Error occurred while getting transcriptions: {str(e)}")
+            return None
+        finally:
+            if os.path.exists(file_path):
+                os.remove(file_path)
+        
+    def get_diarization(self, file_path, agent_name):
+        diarized_text = None
+        transcripted_text = self.get_transcriptions(file_path)
+        diarized_text = self.diarize_recording(transcripted_text, agent_name)
+        return diarized_text
+        
