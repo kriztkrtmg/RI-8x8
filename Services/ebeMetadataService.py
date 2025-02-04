@@ -36,7 +36,7 @@ class EBEMetadataServiceClass():
     def transformDetails(self, mergedRecords):
         string_cols = ['agentNotes', 'channelId', 'channelName', 'customerName', 'customerNumber', 'duration', 'direction', 'interactionId',
                        'interactionType', 'mediaType', 'outboundPhoneCode', 'outcome', 'participantName', 
-                       'participantOfferAction', 'queueName', 'recordingLink', 'transactionId', 'wrapUpCodeText', 'abcde']
+                       'participantOfferAction', 'queueName', 'recordingLink', 'transactionId', 'wrapUpCodeText']
         integer_cols = ['results']
         datetime_cols = ['creationTime','finishedTime']
         

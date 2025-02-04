@@ -70,6 +70,7 @@ class RI_EightByEight_Config:
         'wrapUpCodeText': 'Call_Reason__c',
         
         'source': 'Source__c',
+        'lastStage': 'Last_Stage__c',
         'agentNames': 'Agent_Names__c',
         'agentOfferActions': 'Offer_Action__c',
         'duration': 'Duration__c',
@@ -93,6 +94,6 @@ class RI_EightByEight_Config:
         {
             'field': 'answerDigit',
             'operator': 'in',
-            'value': ['1', '2', '3']
+            'value': ['1', '2', '3', '4', '5', '6', '7', '8', '9']
         }
     ]
