@@ -34,8 +34,8 @@ class EBEMetadataServiceClass():
             return None  # Invalid number
     
     def transformDetails(self, mergedRecords):
-        string_cols = ['agentNotes', 'channelId', 'channelName', 'customerName', 'customerNumber', 'duration', 'direction', 'interactionId',
-                       'interactionType', 'mediaType', 'outboundPhoneCode', 'outcome', 'participantName', 
+        string_cols = ['agentNotes', 'channelId', 'channelName', 'customerName', 'customerNumber', 'duration', 'direction', 'participantHandlingDuration',
+                       'interactionId', 'interactionType', 'mediaType', 'outboundPhoneCode', 'outcome', 'participantName', 
                        'participantOfferAction', 'queueName', 'recordingLink', 'transactionId', 'wrapUpCodeText']
         integer_cols = ['results']
         datetime_cols = ['creationTime','finishedTime']
@@ -109,7 +109,7 @@ class EBEMetadataServiceClass():
     def update_metadata(self, record_df):
         BATCH_SIZE = 500
         list_of_records = [{k: v for k, v in record.items() if not pd.isna(v)} for record in record_df.to_dict(orient='records')]
-        print(f"Number of Call_Logs__c records to update for survey : {len(list_of_records)}")
+        print(f"Number of Call_Logs__c records to update : {len(list_of_records)}")
         updated_ids = []
         error_msgs = []
         for i in range(0, len(list_of_records), BATCH_SIZE):

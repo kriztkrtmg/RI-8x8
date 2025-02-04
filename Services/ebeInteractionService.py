@@ -48,6 +48,23 @@ class EBEInteractionServiceClass():
         
         return duration_str
     
+    def get_handling_duration(self, handling_duration):
+        handling_duration = int(handling_duration)
+        duration_seconds = handling_duration/1000
+        hours = int(duration_seconds // 3600)
+        minutes = int((duration_seconds % 3600) // 60)
+        seconds = int(duration_seconds % 60)
+
+        duration_str = ''
+        if hours > 0:
+            duration_str += f'{hours} hour' + ('s' if hours > 1 else '') + ' '
+        if minutes > 0:
+            duration_str += f'{minutes} minute' + ('s' if minutes > 1 else '') + ' '
+        if seconds > 0 or not duration_str:
+            duration_str += f'{seconds} second' + ('s' if seconds > 1 else '')
+        
+        return duration_str
+    
     def handle_empty_direction(self, record):
         media_type = str(record.get('mediaType'))
         interaction_type = str(record.get('interactionType'))
@@ -86,7 +103,6 @@ class EBEInteractionServiceClass():
             
     def get_record_data(self, items):
         record_data = {}
-        interaction_date_time = None
         creation_date_time = None
         finished_date_time = None
         for item in items:
@@ -107,6 +123,10 @@ class EBEInteractionServiceClass():
 
             if key == 'time' and isinstance(value, str):
                 continue
+            if key == 'participantHandlingDuration' and isinstance(value, int):
+                handling_duraction = self.get_handling_duration(value)
+                record_data[key] = handling_duraction
+                continue
             if key == 'creationTime' and isinstance(value, str):
                 creation_date_time = self.parse_value_to_datetime(value)
                 record_data[key] = creation_date_time
@@ -116,8 +136,8 @@ class EBEInteractionServiceClass():
                 record_data[key] = finished_date_time
                 continue
         
-            if creation_date_time and finished_date_time:
-                record_data['duration'] = self.get_duration(creation_date_time, finished_date_time)
+            # if creation_date_time and finished_date_time:
+            #     record_data['duration'] = self.get_duration(creation_date_time, finished_date_time)
 
             if key == 'interactionId' and isinstance(value, str):
                 record_data['recordingLink'] = f"{RI_EightByEight_Config.RECORDING_LINK_ENDPOINT}{value}"

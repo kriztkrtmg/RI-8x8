@@ -40,6 +40,7 @@ class RI_EightByEight_Config:
         'outcome',
         'participantName',
         'participantOfferAction',
+        'participantHandlingDuration',
         'queueName',
         'transactionId',
         'wrapUpCodeText'
@@ -73,7 +74,7 @@ class RI_EightByEight_Config:
         'lastStage': 'Last_Stage__c',
         'agentNames': 'Agent_Names__c',
         'agentOfferActions': 'Offer_Action__c',
-        'duration': 'Duration__c',
+        'participantHandlingDuration': 'Duration__c',
         'customerNumber': 'Customer_Number__c',
         'results': 'CSAT_Score__c',
         'recordingLink': 'Call_Recording_Link__c'
