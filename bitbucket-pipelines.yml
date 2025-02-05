@@ -157,8 +157,8 @@ pipelines:
       - step: *Build-OpenAI-Docker-Prod
 
     dev-image-build-and-deploy:
-      - step: *Build-EBE-Docker-Prod
-      - step: *Build-OpenAI-Docker-Prod
+      - step: *Build-EBE-Docker-Dev
+      - step: *Build-OpenAI-Docker-Dev
       
     schedule-run:
       - step: *Run-EBE-ECS-Task
