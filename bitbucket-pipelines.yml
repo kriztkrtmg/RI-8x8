@@ -13,12 +13,16 @@ definitions:
           - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
           - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
           - if [ "$BITBUCKET_BRANCH" = "master" ]; then
+                export ECS_CLUSTER_NAME=$ECS_CLUSTER;
                 export TASK_DEFINITION=$EBE_TASK_DEFINITION;
               else
+                export ECS_CLUSTER_NAME=$ECS_CLUSTER_DEV;
                 export TASK_DEFINITION=$EBE_TASK_DEFINITION_DEV;
               fi
+          - echo "Selecting ECS Cluster:" $ECS_CLUSTER_NAME
+          - echo "Selecting ECS Task Definition:" $TASK_DEFINITION
           - |
-              TASK_ARN=$(aws ecs run-task --cluster $ECS_CLUSTER \
+              TASK_ARN=$(aws ecs run-task --cluster $ECS_CLUSTER_NAME \
               --task-definition $TASK_DEFINITION \
               --launch-type FARGATE \
               --count 1 \
@@ -28,7 +32,7 @@ definitions:
               echo "ECS Task ARN: $TASK_ARN"
               echo "Waiting for the task to complete..."
               while true; do
-                STATUS=$(aws ecs describe-tasks --cluster $ECS_CLUSTER --tasks $TASK_ARN --query "tasks[0].lastStatus" --output text)
+                STATUS=$(aws ecs describe-tasks --cluster $ECS_CLUSTER_NAME --tasks $TASK_ARN --query "tasks[0].lastStatus" --output text)
                 echo "Current status: $STATUS"
                 if [ "$STATUS" == "STOPPED" ]; then
                 echo "ECS Task has completed."
