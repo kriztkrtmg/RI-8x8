@@ -4,6 +4,7 @@ run_script() {
     mkdir -p ebesync/{Config,Connector,Services,util}
     cp -rf Config/agentMap.json ebesync/Config/
     cp -rf Config/ebe_config.py ebesync/Config/
+    cp -rf Config/openai_config.py ebesync/Config/
     cp -rf Connector/*.py ebesync/Connector/
     cp -rf Services/*.py ebesync/Services/
     cp -rf util/*.py ebesync/util/
