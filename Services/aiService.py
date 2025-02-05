@@ -22,14 +22,23 @@ class AIServiceClass():
         self.metadata_class = EBEMetadataServiceClass(self.sf_conn)
 
     def get_records(self):
+        # query_str = f"""
+        #     SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c, Last_Stage__c
+        #     FROM Call_Log__c
+        #     WHERE
+        #         Last_Stage__c != 'Completed' AND
+        #         Diarization_Speakers__c != null AND
+        #         Interaction_Creation_Time__c >= {self.start_date} AND
+        #         Interaction_Finished_Time__c <= {self.finish_date}
+        # """
         query_str = f"""
             SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c, Last_Stage__c
             FROM Call_Log__c
             WHERE
-                Last_Stage__c != 'Completed' AND
-                Diarization_Speakers__c != null AND
-                Interaction_Creation_Time__c >= {self.start_date} AND
-                Interaction_Finished_Time__c <= {self.finish_date}
+                Interaction_Id__c IN (
+                    'int-194be57a8d2-HSNPW1XRQAOkTZ8VYFqCrFQcK-phone-03-renegadeinsurance01',
+                    'int-194bddfc16c-eGumwFQZUTzmgzKReOCwjhp8F-phone-03-renegadeinsurance01'
+                )
         """
         query_response = self.sf_conn.query_all(query_str)
         if query_response['totalSize'] != 0:
