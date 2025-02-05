@@ -13,6 +13,15 @@ class EBEAnalyticsIdService():
         self.endPoint = f"{RI_EightByEight_Config.BASE_URL}/{RI_EightByEight_Config.ANALYTICS_ENDPOINT}"
 
     def buildRequestBodyMap(self, analyticsType, startingDt):
+        """Dynamic request body builder.
+
+        Args:
+            analyticsType (str): Interaction / Survey
+            startingDt (str): string represention of start time
+
+        Returns:
+            dict: request json
+        """
         config_map = {
             "Interaction": {
                 "title": RI_EightByEight_Config.INTERACTION_TITLE,
@@ -42,6 +51,15 @@ class EBEAnalyticsIdService():
         return request_body_map
 
     def getId(self, analyticsType, startingDt):
+        """_summary_
+
+        Args:
+            analyticsType (str): Interaction / Survey
+            startingDt (str): string represention of start time
+
+        Returns:
+            int: Analytics Id from response
+        """
         ebe_token_class = EBETokenServiceClass()
         access_token = ebe_token_class.get_ebe_token()
         

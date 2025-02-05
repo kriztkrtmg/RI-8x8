@@ -22,6 +22,13 @@ class AIServiceClass():
         self.metadata_class = EBEMetadataServiceClass(self.sf_conn)
 
     def get_records(self):
+        """
+            This function fetches records from Salesforce that are not completed,
+            have diarization speakers assigned, and within the given date range.
+            
+            Returns:
+                DataFrame: A DataFrame containing the required records.
+        """
         query_str = f"""
             SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c, Last_Stage__c
             FROM Call_Log__c
@@ -31,17 +38,6 @@ class AIServiceClass():
                 Interaction_Creation_Time__c >= {self.start_date} AND
                 Interaction_Finished_Time__c <= {self.finish_date}
         """
-        # For testing purposes
-        # python3 ebe_runner.py -env prod -p openai -s '2025-01-31 00:00:00' -f '2025-01-31 23:59:59'
-        # query_str = f"""
-        #     SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c, Last_Stage__c
-        #     FROM Call_Log__c
-        #     WHERE
-        #         Interaction_Id__c IN (
-        #             'int-194be57a8d2-HSNPW1XRQAOkTZ8VYFqCrFQcK-phone-03-renegadeinsurance01',
-        #             'int-194bddfc16c-eGumwFQZUTzmgzKReOCwjhp8F-phone-03-renegadeinsurance01'
-        #         )
-        # """
         query_response = self.sf_conn.query_all(query_str)
         if query_response['totalSize'] != 0:
             record_df = pd.DataFrame(query_response['records']).drop(columns=['attributes'])
@@ -49,7 +45,13 @@ class AIServiceClass():
         return pd.DataFrame()
 
     def run(self):
-
+        """
+            This function is responsible for following things:
+                - Storing Audio files & Diarization text in S3 bucket.
+                - Getting Summary, Sentiment, Resolution, Call Reason based on Diarization text.
+                - Updating the records with the results.
+                    value updates to the fields -> columns_needed
+        """
         columns_needed = [
             'Id',
             'Summary__c',
@@ -64,11 +66,6 @@ class AIServiceClass():
         if record_df.empty:
             logger.info(f"No records needed to process openAI methods...")
             return None
-        
-        # python3 ebe_runner.py -env prod -p ebe -s '2025-01-31 00:00:00' -f '2025-01-31 23:59:59'
-        # record_df = record_df[record_df['Interaction_Id__c'].isin([
-        #     'int-194be57a8d2-HSNPW1XRQAOkTZ8VYFqCrFQcK-phone-03-renegadeinsurance01',
-        #     'int-194bddfc16c-eGumwFQZUTzmgzKReOCwjhp8F-phone-03-renegadeinsurance01'])]
         
         openai_results = record_df.apply(lambda row: self.content_class.process_recording_content(row), axis=1)
         openai_df = pd.DataFrame([sublist for sublist in openai_results])

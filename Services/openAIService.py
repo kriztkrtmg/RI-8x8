@@ -24,6 +24,15 @@ class OpenAIServiceClass():
 
 
     def get_chat_answer(self, prompt_command, prompt_data):
+        """Generates a chat answer
+
+        Args:
+            prompt_command (str): Prompt command to OpenAI about what needs to be done.
+            prompt_data (str): Diarized text
+
+        Returns:
+            str: Required answer by OpenAI based on prompt command by analyzing prompt data
+        """
         try:
             completion = self.openai_client.chat.completions.create(
                 model="gpt-4o",
@@ -39,6 +48,15 @@ class OpenAIServiceClass():
             return None
         
     def diarize_recording(self, transcripted_text, agent_name):
+        """Convert transcripted text to diarized text form.
+
+        Args:
+            transcripted_text (str): Transcriped text from speech-text conversion
+            agent_name (str): Agent Name for diarization.
+
+        Returns:
+            str: Diarized text
+        """
         diarization_prompt = RI_OpenAI_Config.get_diarization_prompt(agent_name=agent_name)
         return self.get_chat_answer(diarization_prompt, transcripted_text)
     
@@ -49,9 +67,13 @@ class OpenAIServiceClass():
         
         normalized_response = response_data.lower()
 
+        # Since Resolution is Picklist in Salesforce, we need to convert into picklist values
+        # Because sometimes chat response doesn't have exact string as "Unresolved" or "Resolved"
         if method == 'resolution':
             return "Unresolved" if "unresolved" in normalized_response else "Resolved"
-
+        
+        # Since Sentiment is Picklist in Salesforce, we need to convert into picklist values
+        # Because sometimes chat response doesn't have exact string as "Positive", "Negative" or "Neutral"
         if method == 'sentiment':
             if "positive" in normalized_response:
                 return "Positive"
@@ -74,6 +96,16 @@ class OpenAIServiceClass():
     
     
     def get_transcriptions(self, file_path):
+        """
+        Converts audio speech to text representation
+        Removes the audio file after conversion
+
+        Args:
+            file_path (str): Path of temporary file
+
+        Returns:
+            str: Text representation of audio file
+        """
         try:
             with open(file_path, "rb") as audio_file:
                 transcription = self.openai_client.audio.transcriptions.create(
@@ -93,7 +125,11 @@ class OpenAIServiceClass():
         
     def get_diarization(self, file_path, agent_name):
         diarized_text = None
+
+        # Get the text response from the speech
         transcripted_text = self.get_transcriptions(file_path)
+
+        # Convert the raw text response into a diarized text
         diarized_text = self.diarize_recording(transcripted_text, agent_name)
         return diarized_text
         

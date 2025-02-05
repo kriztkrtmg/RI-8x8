@@ -34,12 +34,14 @@ class EBERecordingServiceClass():
         return response.json()
     
     def check_isSplitInteraction(self, content_list):
+        # Check if interaction is call forwarded.
         tags = content_list[0].get('tags', [])
         return any(tag['key'] == "isSplitInteraction" for tag in tags)
 
     async def get_recording_object_info(self, interactionId):
-
-        
+        # If calls are forwarded, then we need to get recording metadata for each call legs.
+        # These call legs have separate audio.
+        # Later on we need to append all the diarized text into single text file.
         split_loops = ["A","B","C","D","E","F"]
         full_url = f"{self.get_id_endpoint}{interactionId}"        
 

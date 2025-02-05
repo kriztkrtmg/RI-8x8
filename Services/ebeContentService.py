@@ -33,6 +33,14 @@ class EBEContentServiceClass():
         return False
     
     def create_s3_folder(self, folder_key):
+        """Check folder existence and create a new folder if doesn't exist
+
+        Args:
+            folder_key (str): Folder Name = interactionId/
+
+        Returns:
+            bool: return True if folder exists or created successfully
+        """
         try:
             response = self.s3_client.list_objects_v2(Bucket=self.bucket_name, Prefix=folder_key, MaxKeys=1)
             if 'Contents' not in response:
@@ -44,11 +52,26 @@ class EBEContentServiceClass():
             return False
     
     def upload_audio_to_s3(self, file_key, response):
+        """Uploads audio file to S3 bucket in given folder
+
+        Args:
+            file_key (str): folder_name/file_name
+            response (api_response_data): response data from 8x8 recording content
+        """
         if not self.check_file_exists(file_key):
             self.s3_client.put_object(Bucket=self.bucket_name, Key=file_key, Body=response.content)
 
     
     def store_diarization_text(self, folder_key, diarized_content):
+        """Store the diarization text in the given folder of S3 bucket.
+
+        Args:
+            folder_key (str): S3 folder name
+            diarized_content (str): Diarizated text
+
+        Returns:
+            str: Returns diarized text url -> Transcript_Link__c
+        """
         file_key = f"{folder_key}{self.txt_file_name}"
         try:
             if not self.check_file_exists(file_key):
@@ -78,6 +101,8 @@ class EBEContentServiceClass():
 
             self.upload_audio_to_s3(file_key, response)
 
+            # Due to timeframe, response data binary transformation is yet to be done.
+            # So, for now we are temporarily storing the file and remove it once it is transcribed.
             temp_file_path = os.path.join(self.root_dir,'util',filename)
             with open(temp_file_path, 'wb') as file:
                 file.write(response.content)
@@ -86,7 +111,14 @@ class EBEContentServiceClass():
         return None
         
     def process_recording_content(self, record):
+        """Process each interaction record for Audio & Text storing in S3 and OpenAI processing
 
+        Args:
+            record (pandas.Series): Single record of Salesforce Call_Log__c object.
+
+        Returns:
+            dict: Contains the needed information
+        """
         interactionId = record['Interaction_Id__c']
         data = {
             "Interaction_Id__c" : interactionId,
@@ -97,13 +129,18 @@ class EBEContentServiceClass():
             "Resolution__c": None
         }
         
+        # Recording_Ids__c and Diarization_Speakers__c have string values in csv format.
+        # We convert them to list of strings
         recordingIds = record['Recording_Ids__c'].split(', ')
         diarizationSpeakers = record['Diarization_Speakers__c'].split(', ')
-        folder_key = f"{interactionId}/"
 
+        # Creating a new folder in S3 for each interaction - folder name = interactionId
+        folder_key = f"{interactionId}/"
         if not self.create_s3_folder(folder_key):
             return data
         
+        # Each indexed item of recordingIds and diarizationSpeakers are converted to dict
+        # This is done because data is stored in this way while procesing 8x8 records earlier.
         diarization_texts = [self.store_audio_and_get_diarize(folder_key, rec_id, speaker)
                     for rec_id, speaker in zip(recordingIds, diarizationSpeakers)]
         

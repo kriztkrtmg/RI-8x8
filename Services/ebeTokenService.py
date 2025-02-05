@@ -49,6 +49,12 @@ class EBETokenServiceClass():
             raise Exception(f"Failed to generate token: {response.text}")
 
     def get_ebe_token(self):
+        """Get the token from the server.
+        Mimics the token as a cached token
+
+        Returns:
+            str: authentication token
+        """
         if (
             EBETokenServiceClass.cached_token is None or
             datetime.now(timezone.utc) >= EBETokenServiceClass.token_expiry
