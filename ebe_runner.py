@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from util.config import logger
 
 from Services.ebeIntegrationService import EightByEightIntegration
-# from Services.aiService import AIServiceClass
+from Services.aiService import AIServiceClass
 
 parser = argparse.ArgumentParser(description='8x8 integration with OpenAI models')
 parser.add_argument('--environment', '-env', default='dev', choices=['dev', 'qa', 'prod'])
@@ -49,16 +49,15 @@ if __name__ == '__main__':
         integration.run()
         logger.info(f"Interaction & Survey process completed...")
         
-    # if sync_process == "openai":
-    #     logger.info(f"Processing OpenAI Services...")
-    #     aiService = AIServiceClass(
-    #         env=env,
-    #         start_date=startDt,
-    #         finish_date=finishDt,
-    #     )
-
-    #     aiService.run()
-    #     logger.info(f" OpenAI Services Completed...")
+    if sync_process == "openai":
+        logger.info(f"Processing OpenAI Services...")
+        aiService = AIServiceClass(
+            env=env,
+            start_date=startDt,
+            finish_date=finishDt,
+        )
+        aiService.run()
+        logger.info(f" OpenAI Services Completed...")
         
     
     

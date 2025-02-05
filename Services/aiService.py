@@ -40,6 +40,7 @@ class AIServiceClass():
                     'int-194bddfc16c-eGumwFQZUTzmgzKReOCwjhp8F-phone-03-renegadeinsurance01'
                 )
         """
+        print(query_str)
         query_response = self.sf_conn.query_all(query_str)
         if query_response['totalSize'] != 0:
             record_df = pd.DataFrame(query_response['records']).drop(columns=['attributes'])
