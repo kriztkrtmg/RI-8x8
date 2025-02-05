@@ -4,55 +4,104 @@ options:
   docker: true
   
 definitions:
-  step: &Run-EBE-ECS-Task
-    name: Run ECS Task - EBE Sync
-    image: atlassian/pipelines-awscli
-    script:
-      - export AWS_ACCESS_KEY_ID=$PROD_RI_AWS_ACCESS_KEY_ID
-      - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
-      - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
-      - |
-          TASK_ARN=$(aws ecs run-task --cluster $ECS_CLUSTER \
-          --task-definition $ECS_EBE_TASK_DEFINITION \
-          --launch-type FARGATE \
-          --count 1 \
-          --network-configuration "awsvpcConfiguration={subnets=[$PROD_ECS_PRIVATE_1A, $PROD_ECS_PRIVATE_1B],securityGroups=[$SECURITY_GROUP],assignPublicIp=ENABLED}" \
-          --query "tasks[0].taskArn" --output text)
+  steps:
+    - step: &Run-EBE-ECS-Task
+        name: Run ECS Task - EBE Sync
+        image: atlassian/pipelines-awscli
+        script:
+          - export AWS_ACCESS_KEY_ID=$PROD_RI_AWS_ACCESS_KEY_ID
+          - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
+          - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
+          - if [ "$BITBUCKET_BRANCH" = "master" ]; then
+                export TASK_DEFINITION=$EBE_TASK_DEFINITION;
+              else
+                export TASK_DEFINITION=$EBE_TASK_DEFINITION_DEV;
+              fi
+          - |
+              TASK_ARN=$(aws ecs run-task --cluster $ECS_CLUSTER \
+              --task-definition $TASK_DEFINITION \
+              --launch-type FARGATE \
+              --count 1 \
+              --network-configuration "awsvpcConfiguration={subnets=[$PROD_ECS_PRIVATE_1A, $PROD_ECS_PRIVATE_1B],securityGroups=[$SECURITY_GROUP],assignPublicIp=ENABLED}" \
+              --query "tasks[0].taskArn" --output text)
 
-          echo "ECS Task ARN: $TASK_ARN"
-          echo "Waiting for the task to complete..."
-          while true; do
-            STATUS=$(aws ecs describe-tasks --cluster $ECS_CLUSTER --tasks $TASK_ARN --query "tasks[0].lastStatus" --output text)
-            echo "Current status: $STATUS"
-            if [ "$STATUS" == "STOPPED" ]; then
-             echo "ECS Task has completed."
-             break
-            fi
-            sleep 10
-          done
+              echo "ECS Task ARN: $TASK_ARN"
+              echo "Waiting for the task to complete..."
+              while true; do
+                STATUS=$(aws ecs describe-tasks --cluster $ECS_CLUSTER --tasks $TASK_ARN --query "tasks[0].lastStatus" --output text)
+                echo "Current status: $STATUS"
+                if [ "$STATUS" == "STOPPED" ]; then
+                echo "ECS Task has completed."
+                break
+                fi
+                sleep 10
+              done
+
+    # - step: &Run-OPENAI-ECS-Task
+    #     name: Run OPENAI Task
+    #     image: atlassian/pipelines-awscli
+    #     script:
+    #       - export AWS_ACCESS_KEY_ID=$PROD_RI_AWS_ACCESS_KEY_ID
+    #       - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
+    #       - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
+    #       - if [ "$BITBUCKET_BRANCH" = "master" ]; then
+    #             export TASK_DEFINITION=$OPENAI_TASK_DEFINITION;
+    #           else
+    #             export TASK_DEFINITION=$OPENAI_TASK_DEFINITION_DEV;
+    #           fi
+    #       - |
+    #           TASK_ARN=$(aws ecs run-task --cluster $ECS_CLUSTER \
+    #           --task-definition $TASK_DEFINITION \
+    #           --launch-type FARGATE \
+    #           --count 1 \
+    #           --network-configuration "awsvpcConfiguration={subnets=[$PROD_ECS_PRIVATE_1A, $PROD_ECS_PRIVATE_1B],securityGroups=[$SECURITY_GROUP],assignPublicIp=ENABLED}" \
+    #           --query "tasks[0].taskArn" --output text)
+
+    #           echo "ECS Task ARN: $TASK_ARN"
+    #           echo "Waiting for the task to complete..."
+    #           while true; do
+    #             STATUS=$(aws ecs describe-tasks --cluster $ECS_CLUSTER --tasks $TASK_ARN --query "tasks[0].lastStatus" --output text)
+    #             echo "Current status: $STATUS"
+    #             if [ "$STATUS" == "STOPPED" ]; then
+    #             echo "ECS Task has completed."
+    #             break
+    #             fi
+    #             sleep 10
+    #           done
 
 pipelines:
   branches:
-    # develop:
-    #   - step:
-    #       name: Build and Push EBE Docker Image
-    #       script:
-    #          - source util/bitbucket-script.sh
-    #          - run_script
-    #          - cat ebesync/Config/creds_config.ini
-    #          - docker build --build-arg ENV_ARG=dev --build-arg PROCESS_ARG=ebe -t project-ebe-sync-prod:ebe-sync-image-prod ebesync/
-    #          - pipe: atlassian/aws-ecr-push-image:2.4.2
-    #            variables:
-    #              AWS_ACCESS_KEY_ID: $PROD_RI_AWS_ACCESS_KEY_ID
-    #              AWS_SECRET_ACCESS_KEY: $PROD_RI_AWS_SECRET_ACCESS_KEY
-    #              AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
-    #              IMAGE_NAME: project-ebe-sync-prod
-    #              TAGS: ebe-sync-image-prod
-    #   - step: *Run-EBE-ECS-Task
-    #   - step:
-    #       name: Confirm task Completion
-    #       script:
-    #         - echo "This step runs after the EBE task completion..."
+    develop:
+      - step:
+          name: Build and Push EBE Docker Image
+          script:
+             - source util/bitbucket-script.sh
+             - run_script
+             - cat ebesync/Config/creds_config.ini
+             - docker build --build-arg ENV_ARG=dev --build-arg PROCESS_ARG=ebe -t project-ebe-sync-prod:ebe-sync-image-dev ebesync/
+             - pipe: atlassian/aws-ecr-push-image:2.4.2
+               variables:
+                 AWS_ACCESS_KEY_ID: $PROD_RI_AWS_ACCESS_KEY_ID
+                 AWS_SECRET_ACCESS_KEY: $PROD_RI_AWS_SECRET_ACCESS_KEY
+                 AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
+                 IMAGE_NAME: project-ebe-sync-prod
+                 TAGS: ebe-sync-image-dev
+      - step: *Run-EBE-ECS-Task
+      # - step:
+      #     name: Build and Push OpenAI Docker Image
+      #     script:
+      #        - source util/bitbucket-script.sh
+      #        - run_script
+      #        - cat ebesync/Config/creds_config.ini
+      #        - docker build --build-arg ENV_ARG=dev --build-arg PROCESS_ARG=openai -t project-ebe-sync-prod:ebe-openai-image-dev ebesync/
+      #        - pipe: atlassian/aws-ecr-push-image:2.4.2
+      #          variables:
+      #            AWS_ACCESS_KEY_ID: $PROD_RI_AWS_ACCESS_KEY_ID
+      #            AWS_SECRET_ACCESS_KEY: $PROD_RI_AWS_SECRET_ACCESS_KEY
+      #            AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
+      #            IMAGE_NAME: project-ebe-sync-prod
+      #            TAGS: ebe-openai-image-dev
+      # - step: *Run-OPENAI-ECS-Task
       
 
     master:
@@ -75,6 +124,21 @@ pipelines:
               includePaths:
                 - '**/*.py'
       - step: *Run-EBE-ECS-Task
+      # - step:
+      #     name: Build and Push OpenAI Docker Image
+      #     script:
+      #        - source util/bitbucket-script.sh
+      #        - run_script
+      #        - cat ebesync/Config/creds_config.ini
+      #        - docker build --build-arg ENV_ARG=prod --build-arg PROCESS_ARG=openai -t project-ebe-sync-prod:ebe-openai-image-prod ebesync/
+      #        - pipe: atlassian/aws-ecr-push-image:2.4.2
+      #          variables:
+      #            AWS_ACCESS_KEY_ID: $PROD_RI_AWS_ACCESS_KEY_ID
+      #            AWS_SECRET_ACCESS_KEY: $PROD_RI_AWS_SECRET_ACCESS_KEY
+      #            AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
+      #            IMAGE_NAME: project-ebe-sync-prod
+      #            TAGS: ebe-openai-image-prod
+      # - step: *Run-OPENAI-ECS-Task
     
   custom:
     manual-build-and-deploy:
@@ -99,6 +163,28 @@ pipelines:
                 IMAGE_NAME: project-ebe-sync-prod
                 TAGS: ebe-sync-image-prod
       - step: *Run-EBE-ECS-Task
+    #   - step:
+    #       name: Build and Push OpenAI Docker Image (Manual Run)
+    #       script:
+    #          - if [ "$BITBUCKET_BRANCH" = "master" ]; then
+    #               export ENV_SELECTOR="prod";
+    #             else
+    #               export ENV_SELECTOR="dev";
+    #             fi
+    #          - echo "Running in environment:" $ENV_SELECTOR
+    #          - source util/bitbucket-script.sh
+    #          - run_script
+    #          - cat ebesync/Config/creds_config.ini
+    #          - docker build --build-arg ENV_ARG=$ENV_SELECTOR --build-arg PROCESS_ARG=openai -t project-ebe-sync-prod:ebe-openai-image-prod ebesync/
+    #          - pipe: atlassian/aws-ecr-push-image:2.4.2
+    #            variables:
+    #              AWS_ACCESS_KEY_ID: $PROD_RI_AWS_ACCESS_KEY_ID
+    #              AWS_SECRET_ACCESS_KEY: $PROD_RI_AWS_SECRET_ACCESS_KEY
+    #              AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
+    #              IMAGE_NAME: project-ebe-sync-prod
+    #              TAGS: ebe-openai-image-prod
+    #   - step: *Run-OPENAI-ECS-Task
     
-    schedule-run:
-      - step: *Run-EBE-ECS-Task
+    # schedule-run:
+    #   - step: *Run-EBE-ECS-Task
+      # - step: *Run-OPENAI-ECS-Task
