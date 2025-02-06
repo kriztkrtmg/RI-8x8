@@ -145,9 +145,9 @@ class EBEContentServiceClass():
                     for rec_id, speaker in zip(recordingIds, diarizationSpeakers)]
         
         diarization_texts = [text for text in diarization_texts if text is not None]
-
         if not diarization_texts:
             print(f"No diarization text for {interactionId}, skipping upload.")
+            data['Summary__c'] = "There is no audio or transcript available for this call"
             return data
         
         cleaned_texts = [text.strip("```") for text in diarization_texts]

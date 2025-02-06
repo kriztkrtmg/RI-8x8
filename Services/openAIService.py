@@ -1,5 +1,6 @@
 import os
 import json
+import librosa
 from openai import OpenAI
 from util.config import logger
 from configparser import ConfigParser
@@ -58,7 +59,10 @@ class OpenAIServiceClass():
             str: Diarized text
         """
         diarization_prompt = RI_OpenAI_Config.get_diarization_prompt(agent_name=agent_name)
-        return self.get_chat_answer(diarization_prompt, transcripted_text)
+        diarized_str = self.get_chat_answer(diarization_prompt, transcripted_text)
+        if len(diarized_str) >= 100:
+            return diarized_str
+        return None
     
     def post_process_response(self, method, response_data):
 
@@ -108,6 +112,15 @@ class OpenAIServiceClass():
         """
         try:
             with open(file_path, "rb") as audio_file:
+
+                # Check length of audio file
+                audio_duration = librosa.get_duration(path=file_path)
+
+                # Avoid transcription to save the cost
+                if audio_duration < 10:
+                    return None
+                
+                # Speech to text conversion
                 transcription = self.openai_client.audio.transcriptions.create(
                     file=audio_file,
                     model="whisper-1",
@@ -128,7 +141,8 @@ class OpenAIServiceClass():
 
         # Get the text response from the speech
         transcripted_text = self.get_transcriptions(file_path)
-
+        if transcripted_text is None:
+            return None
         # Convert the raw text response into a diarized text
         diarized_text = self.diarize_recording(transcripted_text, agent_name)
         return diarized_text
