@@ -75,6 +75,7 @@ class RI_EightByEight_Config:
         'agentNames': 'Agent_Names__c',
         'agentOfferActions': 'Offer_Action__c',
         'participantHandlingDuration': 'Duration__c',
+        'durationInSeconds': 'Duration_In_Seconds__c',
         'customerNumber': 'Customer_Number__c',
         'results': 'CSAT_Score__c',
         'recordingLink': 'Call_Recording_Link__c'

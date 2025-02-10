@@ -63,7 +63,7 @@ class EBEInteractionServiceClass():
         if seconds > 0 or not duration_str:
             duration_str += f'{seconds} second' + ('s' if seconds > 1 else '')
         
-        return duration_str
+        return duration_str, duration_seconds
     
     def handle_empty_direction(self, record):
         media_type = str(record.get('mediaType'))
@@ -124,8 +124,9 @@ class EBEInteractionServiceClass():
             if key == 'time' and isinstance(value, str):
                 continue
             if key == 'participantHandlingDuration' and isinstance(value, int):
-                handling_duraction = self.get_handling_duration(value)
+                handling_duraction, handling_duraction_seconds = self.get_handling_duration(value)
                 record_data[key] = handling_duraction
+                record_data['durationInSeconds'] = handling_duraction_seconds
                 continue
             if key == 'creationTime' and isinstance(value, str):
                 creation_date_time = self.parse_value_to_datetime(value)

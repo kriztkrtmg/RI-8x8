@@ -37,7 +37,7 @@ class EBEMetadataServiceClass():
         string_cols = ['agentNotes', 'channelId', 'channelName', 'customerName', 'customerNumber', 'duration', 'direction', 'participantHandlingDuration',
                        'interactionId', 'interactionType', 'mediaType', 'outboundPhoneCode', 'outcome', 'participantName', 
                        'participantOfferAction', 'queueName', 'recordingLink', 'transactionId', 'wrapUpCodeText']
-        integer_cols = ['results']
+        integer_cols = ['results', 'durationInSeconds']
         datetime_cols = ['creationTime','finishedTime']
         
         df_cols = mergedRecords.columns
