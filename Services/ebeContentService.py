@@ -155,9 +155,19 @@ class EBEContentServiceClass():
 
         if complete_diarization:
             data['Transcript_Link__c'] = self.store_diarization_text(folder_key, complete_diarization)
-            data['Summary__c'] = self.open_ai_class.get_category_response(complete_diarization, 'summary')
-            data['Sentiment__c'] = self.open_ai_class.get_category_response(complete_diarization, 'sentiment')
-            data['Call_Reason_Automated__c'] = self.open_ai_class.get_category_response(complete_diarization, 'call_reason')
-            data['Resolution__c'] = self.open_ai_class.get_category_response(complete_diarization, 'resolution')
+
+            
+            # Old Method - Hits 4 times api calls - Cost Increase
+            # data['Summary__c'] = self.open_ai_class.get_category_response(complete_diarization, 'summary')
+            # data['Sentiment__c'] = self.open_ai_class.get_category_response(complete_diarization, 'sentiment')
+            # data['Call_Reason_Automated__c'] = self.open_ai_class.get_category_response(complete_diarization, 'call_reason')
+            # data['Resolution__c'] = self.open_ai_class.get_category_response(complete_diarization, 'resolution')
+
+            # New Method - Hit 1 time api call - Cost Effective
+            temp_data_json = self.open_ai_class.get_all_category_response(complete_diarization)
+            data['Summary__c'] = temp_data_json.get('summary', 'There is no audio or transcript available for this call')
+            data['Sentiment__c'] = temp_data_json.get('sentiment', None)
+            data['Call_Reason_Automated__c'] =  temp_data_json.get('call_reason', None)
+            data['Resolution__c'] = temp_data_json.get('resolution', None)
             
         return data

@@ -1,5 +1,7 @@
+import numpy as np
 import pandas as pd
 from util.config import logger
+# from concurrent.futures import ThreadPoolExecutor
 from Config.ebe_config import RI_EightByEight_Config
 from Services.ebeTokenService import EBETokenServiceClass
 from Connector.salesforce_connector import SFConnectionClass
@@ -20,6 +22,15 @@ class AIServiceClass():
         self.token_class = EBETokenServiceClass()
         self.content_class = EBEContentServiceClass(self.env)
         self.metadata_class = EBEMetadataServiceClass(self.sf_conn)
+        self.columns_needed = [
+            'Id',
+            'Summary__c',
+            'Sentiment__c',
+            'Resolution__c',
+            'Call_Reason_Automated__c',
+            'Transcript_Link__c',
+            'Last_Stage__c'
+        ]
 
     def get_records(self):
         """
@@ -36,13 +47,28 @@ class AIServiceClass():
                 Last_Stage__c != 'Completed' AND
                 Diarization_Speakers__c != null AND
                 Interaction_Creation_Time__c >= {self.start_date} AND
-                Interaction_Finished_Time__c <= {self.finish_date}
+                Interaction_Finished_Time__c <= {self.finish_date} LIMIT 10
         """
         query_response = self.sf_conn.query_all(query_str)
         if query_response['totalSize'] != 0:
             record_df = pd.DataFrame(query_response['records']).drop(columns=['attributes'])
             return record_df
         return pd.DataFrame()
+    
+    # def process_rows_parallel(self, record_df, max_workers, batch_size):
+    #     records = record_df.to_dict(orient="records")
+    #     batches = np.array_split(records, len(records) // batch_size + 1)
+    #     final_results = []
+    #     for batch in batches:
+    #         with ThreadPoolExecutor(max_workers=max_workers) as executor:
+    #             batch_results = list(executor.map(self.content_class.process_recording_content, batch))
+    #             final_results.extend(batch_results)
+
+    #     openai_df = pd.DataFrame(final_results)
+    #     merged_df = pd.merge(openai_df, record_df, how='left', on='Interaction_Id__c')
+    #     merged_df['Last_Stage__c'] = 'Completed'
+    #     merged_df = merged_df[self.columns_needed]
+    #     return merged_df
 
     def run(self):
         """
@@ -52,25 +78,20 @@ class AIServiceClass():
                 - Updating the records with the results.
                     value updates to the fields -> columns_needed
         """
-        columns_needed = [
-            'Id',
-            'Summary__c',
-            'Sentiment__c',
-            'Resolution__c',
-            'Call_Reason_Automated__c',
-            'Transcript_Link__c',
-            'Last_Stage__c'
-        ]
-
         record_df = self.get_records()
         if record_df.empty:
             logger.info(f"No records needed to process openAI methods...")
             return None
-        
+
         openai_results = record_df.apply(lambda row: self.content_class.process_recording_content(row), axis=1)
         openai_df = pd.DataFrame([sublist for sublist in openai_results])
         merged_df = pd.merge(openai_df, record_df, how='left', on='Interaction_Id__c')
         merged_df['Last_Stage__c'] = 'Completed'
-        merged_df = merged_df[columns_needed]
-        self.metadata_class.update_metadata(merged_df)
-        # result_df = self.metadata_class.update_metadata(merged_df)
+        merged_df = merged_df[self.columns_needed]
+
+        result_df = self.metadata_class.update_metadata(merged_df)
+
+        # merged_df = self.process_rows_parallel(record_df, max_workers=4, batch_size=20)
+        # self.metadata_class.update_metadata(merged_df)
+
+        

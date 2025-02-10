@@ -1,4 +1,5 @@
 import os
+import re
 import json
 # import librosa
 from openai import OpenAI
@@ -98,7 +99,34 @@ class OpenAIServiceClass():
             response_data = self.post_process_response(method, response_data)
         return response_data
     
-    
+    def get_all_category_response(self, diarized_text):
+
+        prompt_command = RI_OpenAI_Config.FULL_PROMPT
+        response_data = self.get_chat_answer(prompt_command, diarized_text)
+
+        summary_match = re.search(r"summary=(.*?)(?=\s*sentiment=)", response_data)
+        sentiment_match = re.search(r"sentiment=([\w\s]+)", response_data)
+        resolution_match = re.search(r"resolution=([\w\s]+)", response_data)
+        call_reason_match = re.search(r"call_reason=([\w\s/]+)", response_data)
+
+        summary = summary_match.group(1).strip() if summary_match else None
+
+        sentiment = sentiment_match.group(1).strip() if sentiment_match else None
+        sentiment = self.post_process_response('sentiment', sentiment)
+
+        resolution = resolution_match.group(1).strip() if resolution_match else None
+        resolution = self.post_process_response('resolution', resolution)
+
+        call_reason = call_reason_match.group(1).strip() if call_reason_match else None
+
+        output_json = {
+            "summary": summary,
+            "sentiment": sentiment,
+            "resolution": resolution,
+            "call_reason": call_reason
+        }
+        return output_json
+            
     def get_transcriptions(self, file_path):
         """
         Converts audio speech to text representation
