@@ -24,7 +24,7 @@ else:
 if args.startDate:
     startDt = datetime.strptime(args.startDate, "%Y-%m-%d %H:%M:%S")
 else:
-    startDt = (finishDt - timedelta(hours=12)).replace(minute=0, second=0, microsecond=0)
+    startDt = (finishDt - timedelta(hours=18)).replace(minute=0, second=0, microsecond=0)
 
 startDtForSurvey = startDt - timedelta(days=1)
 startDtForSurvey = startDtForSurvey.strftime("%Y-%m-%dT%H:%M:%S.000Z")

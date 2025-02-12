@@ -29,7 +29,8 @@ class AIServiceClass():
             'Resolution__c',
             'Call_Reason_Automated__c',
             'Transcript_Link__c',
-            'Last_Stage__c'
+            'Last_Stage__c',
+            'Audio_File__c'
         ]
 
     def get_records(self):
@@ -47,7 +48,7 @@ class AIServiceClass():
                 Last_Stage__c != 'Completed' AND
                 Diarization_Speakers__c != null AND
                 Interaction_Creation_Time__c >= {self.start_date} AND
-                Interaction_Finished_Time__c <= {self.finish_date} LIMIT 10
+                Interaction_Finished_Time__c <= {self.finish_date} LIMIT 8
         """
         query_response = self.sf_conn.query_all(query_str)
         if query_response['totalSize'] != 0:

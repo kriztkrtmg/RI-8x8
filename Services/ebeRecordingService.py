@@ -53,8 +53,14 @@ class EBERecordingServiceClass():
         
         object_metalist = []
         if self.check_isSplitInteraction(content_list):
+            
             object_ids = []
             diarization_speakers = []
+            object_id = content_list[0]['id']
+            agent_name = next((tag.get('value') for tag in content_list[0].get('tags', []) if tag['key'] == "agentName"), None)
+            object_ids.append(object_id)
+            diarization_speakers.append(agent_name)
+
             for loopValue in split_loops:
                 appended_url = f"{full_url}_{loopValue}"
                 appended_response_data = await self.get_recording_object(appended_url, f"{interactionId}_{loopValue}")

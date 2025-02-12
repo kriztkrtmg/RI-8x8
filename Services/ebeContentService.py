@@ -85,7 +85,7 @@ class EBEContentServiceClass():
             logger.error(f"Error storing diarization text for {folder_key}: {str(e)}")
             return None
 
-    def store_audio_and_get_diarize(self, folder_key, recordingId, agent_name):
+    def store_audio_and_get_diarize(self, folder_key, recordingId, agent_name, diarization_needed):
 
         ebe_token = self.token_class.get_ebe_token()
         headers = {'Authorization': f"Bearer {ebe_token}"}
@@ -103,11 +103,11 @@ class EBEContentServiceClass():
 
             # Due to timeframe, response data binary transformation is yet to be done.
             # So, for now we are temporarily storing the file and remove it once it is transcribed.
-            temp_file_path = os.path.join(self.root_dir,'util',filename)
-            with open(temp_file_path, 'wb') as file:
-                file.write(response.content)
-
-            return self.open_ai_class.get_diarization(temp_file_path, agent_name)
+            if diarization_needed:
+                temp_file_path = os.path.join(self.root_dir,'util',filename)
+                with open(temp_file_path, 'wb') as file:
+                    file.write(response.content)
+                return self.open_ai_class.get_diarization(temp_file_path, agent_name)
         return None
         
     def process_recording_content(self, record):
@@ -126,7 +126,8 @@ class EBEContentServiceClass():
             "Summary__c" : None,
             "Sentiment__c": None,
             "Call_Reason_Automated__c": None,
-            "Resolution__c": None
+            "Resolution__c": None,
+            "Audio_File__c": f"{self.s3_url}/{self.bucket_name}/{interactionId}/{interactionId}.mp3"
         }
         
         # Recording_Ids__c and Diarization_Speakers__c have string values in csv format.
@@ -139,9 +140,14 @@ class EBEContentServiceClass():
         if not self.create_s3_folder(folder_key):
             return data
         
+        if len(recordingIds) > 1:
+            self.store_audio_and_get_diarize(folder_key, recordingIds[0], diarizationSpeakers[0], False)
+            recordingIds = recordingIds[1:]
+            diarizationSpeakers = diarizationSpeakers[1:]
+
         # Each indexed item of recordingIds and diarizationSpeakers are converted to dict
         # This is done because data is stored in this way while procesing 8x8 records earlier.
-        diarization_texts = [self.store_audio_and_get_diarize(folder_key, rec_id, speaker)
+        diarization_texts = [self.store_audio_and_get_diarize(folder_key, rec_id, speaker, True)
                     for rec_id, speaker in zip(recordingIds, diarizationSpeakers)]
         
         diarization_texts = [text for text in diarization_texts if text is not None]
@@ -156,7 +162,6 @@ class EBEContentServiceClass():
         if complete_diarization:
             data['Transcript_Link__c'] = self.store_diarization_text(folder_key, complete_diarization)
 
-            
             # Old Method - Hits 4 times api calls - Cost Increase
             # data['Summary__c'] = self.open_ai_class.get_category_response(complete_diarization, 'summary')
             # data['Sentiment__c'] = self.open_ai_class.get_category_response(complete_diarization, 'sentiment')
