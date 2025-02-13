@@ -162,7 +162,4 @@ pipelines:
       
     schedule-run:
       - step: *Run-EBE-ECS-Task
-      # - step: *Run-OPENAI-ECS-Task
-
-    openai-test-run:
       - step: *Run-OPENAI-ECS-Task
