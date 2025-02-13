@@ -162,4 +162,4 @@ pipelines:
       
     schedule-run:
       - step: *Run-EBE-ECS-Task
-      # - step: *Run-OPENAI-ECS-Task
+      - step: *Run-OPENAI-ECS-Task
