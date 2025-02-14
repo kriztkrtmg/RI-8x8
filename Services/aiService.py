@@ -1,3 +1,4 @@
+import time
 # import numpy as np
 import pandas as pd
 from util.config import logger
@@ -48,7 +49,8 @@ class AIServiceClass():
                 Last_Stage__c != 'Completed' AND
                 Diarization_Speakers__c != null AND
                 Interaction_Creation_Time__c >= {self.start_date} AND
-                Interaction_Finished_Time__c <= {self.finish_date} LIMIT 5
+                Interaction_Finished_Time__c <= {self.finish_date}
+                ORDER BY CreatedDate LIMIT 5
         """
         # query_str = f"""
         #     SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c
@@ -79,6 +81,11 @@ class AIServiceClass():
     #     merged_df = merged_df[self.columns_needed]
     #     return merged_df
 
+    def process_with_delay(self, row):
+        result = self.content_class.process_recording_content(row)
+        time.sleep(60)
+        return result
+
     def run(self):
         """
             This function is responsible for following things:
@@ -92,7 +99,7 @@ class AIServiceClass():
             logger.info(f"No records needed to process openAI methods...")
             return None
 
-        openai_results = record_df.apply(lambda row: self.content_class.process_recording_content(row), axis=1)
+        openai_results = record_df.apply(lambda row: self.process_with_delay(row), axis=1)
         openai_df = pd.DataFrame([sublist for sublist in openai_results])
         merged_df = pd.merge(openai_df, record_df, how='left', on='Interaction_Id__c')
         merged_df = merged_df[self.columns_needed]
