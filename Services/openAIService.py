@@ -61,8 +61,6 @@ class OpenAIServiceClass():
         """
         diarization_prompt = RI_OpenAI_Config.get_diarization_prompt(agent_name=agent_name)
         diarized_str = self.get_chat_answer(diarization_prompt, transcripted_text)
-        if len(diarized_str) <= 100:
-            return None
         return diarized_str
     
     def post_process_response(self, method, response_data):

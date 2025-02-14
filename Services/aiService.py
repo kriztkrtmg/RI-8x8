@@ -48,7 +48,7 @@ class AIServiceClass():
                 Last_Stage__c != 'Completed' AND
                 Diarization_Speakers__c != null AND
                 Interaction_Creation_Time__c >= {self.start_date} AND
-                Interaction_Finished_Time__c <= {self.finish_date} LIMIT 8
+                Interaction_Finished_Time__c <= {self.finish_date} LIMIT 7
         """
         query_response = self.sf_conn.query_all(query_str)
         if query_response['totalSize'] != 0:
@@ -87,7 +87,6 @@ class AIServiceClass():
         openai_results = record_df.apply(lambda row: self.content_class.process_recording_content(row), axis=1)
         openai_df = pd.DataFrame([sublist for sublist in openai_results])
         merged_df = pd.merge(openai_df, record_df, how='left', on='Interaction_Id__c')
-        merged_df['Last_Stage__c'] = 'Completed'
         merged_df = merged_df[self.columns_needed]
 
         result_df = self.metadata_class.update_metadata(merged_df)

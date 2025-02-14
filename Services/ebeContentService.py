@@ -127,6 +127,7 @@ class EBEContentServiceClass():
             "Sentiment__c": None,
             "Call_Reason_Automated__c": None,
             "Resolution__c": None,
+            "Last_Stage__c": "Beginning",
             "Audio_File__c": f"{self.s3_url}/{self.bucket_name}/{interactionId}/{interactionId}.mp3"
         }
         
@@ -154,6 +155,7 @@ class EBEContentServiceClass():
         if not diarization_texts:
             print(f"No diarization text for {interactionId}, skipping upload.")
             data['Summary__c'] = "There is no audio or transcript available for this call"
+            data['Last_Stage__c'] = "Diarized"
             return data
         
         cleaned_texts = [text.strip("```") for text in diarization_texts]
@@ -174,5 +176,6 @@ class EBEContentServiceClass():
             data['Sentiment__c'] = temp_data_json.get('sentiment', None)
             data['Call_Reason_Automated__c'] =  temp_data_json.get('call_reason', None)
             data['Resolution__c'] = temp_data_json.get('resolution', None)
+            data['Last_Stage__c'] = "Completed"
             
         return data
