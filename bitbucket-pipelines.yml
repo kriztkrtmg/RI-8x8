@@ -74,7 +74,7 @@ definitions:
                 echo "ECS Task has completed."
                 break
                 fi
-                sleep 10
+                sleep 60
               done
 
     - step: &Build-EBE-Docker-Dev
