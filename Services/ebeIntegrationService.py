@@ -1,4 +1,5 @@
 import asyncio
+import pandas as pd
 from Services.ebeAnalyticsIdService import EBEAnalyticsIdService
 from Services.ebeInteractionService import EBEInteractionServiceClass
 from Services.ebeSurveyService import EBESurveyServiceClass
@@ -65,11 +66,23 @@ class EightByEightIntegration():
         data_frame['Recording_Ids__c'] = data_frame['Interaction_Id__c'].map(object_ids_map)
         data_frame['Diarization_Speakers__c'] = data_frame['Interaction_Id__c'].map(diarization_speaker_map)
         return data_frame
+    
+    def temp_func_for_patches(self, record_df):
+        query_str = "SELECT Id, Interaction_Id__c from Call_Log__c"
+        query_response = self.sf_conn.query_all(query_str)
+        if query_response['totalSize'] != 0:
+            response_df = pd.DataFrame(query_response['records']).drop(columns=['attributes'])
+            record_df = record_df[record_df["Interaction_Id__c"].isin(response_df["Interaction_Id__c"])]
+            merged_df = pd.merge(record_df, response_df, on='Interaction_Id__c', how='left')
+            return merged_df
+        return record_df
 
     def run(self):
         interaction_details = self.process_interactions()
         if interaction_details:
             interaction_df = self.process_metadata(interaction_details, 'Interaction')
+            # interaction_df = self.temp_func_for_patches(interaction_df)
+            # interaction_df.to_csv("Patched.csv", index=False)
 
             logger.info(f"Fetching recording objects of interaction details...")
             interaction_df = asyncio.run(self.get_recording_object_info_async(interaction_df))

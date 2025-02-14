@@ -165,6 +165,9 @@ class EBEInteractionServiceClass():
             record_data = self.get_record_data(items)
             record_data['source'] = '8x8'
             record_data_list.append(record_data)
+        # if record_data_list:
+        #     filtered_record_data_list = self.filter_record_data_list(record_data_list)
+        #     return filtered_record_data_list
         if record_data_list:
             filtered_record_data_list = self.filter_record_data_list(record_data_list)
             return filtered_record_data_list

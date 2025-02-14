@@ -42,14 +42,22 @@ class AIServiceClass():
                 DataFrame: A DataFrame containing the required records.
         """
         query_str = f"""
-            SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c, Last_Stage__c
+            SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c
             FROM Call_Log__c
             WHERE
                 Last_Stage__c != 'Completed' AND
                 Diarization_Speakers__c != null AND
                 Interaction_Creation_Time__c >= {self.start_date} AND
-                Interaction_Finished_Time__c <= {self.finish_date} LIMIT 7
+                Interaction_Finished_Time__c <= {self.finish_date} LIMIT 5
         """
+        # query_str = f"""
+        #     SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c
+        #     FROM Call_Log__c
+        #     WHERE
+        #         Last_Stage__c != 'Completed' AND
+        #         Diarization_Speakers__c != null
+        #         ORDER BY CreatedDate DESC LIMIT 5
+        # """
         query_response = self.sf_conn.query_all(query_str)
         if query_response['totalSize'] != 0:
             record_df = pd.DataFrame(query_response['records']).drop(columns=['attributes'])
