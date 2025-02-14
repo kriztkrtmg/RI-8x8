@@ -48,7 +48,6 @@ class AIServiceClass():
             WHERE
                 Last_Stage__c != 'Completed' AND
                 Diarization_Speakers__c != null AND
-                Media_Type__c = 'Phone' AND
                 Interaction_Creation_Time__c >= {self.start_date} AND
                 Interaction_Finished_Time__c <= {self.finish_date}
                 ORDER BY CreatedDate LIMIT 5
@@ -58,7 +57,6 @@ class AIServiceClass():
         #     FROM Call_Log__c
         #     WHERE
         #         Last_Stage__c != 'Completed' AND
-        #         Media_Type__c = 'Phone' AND
         #         Diarization_Speakers__c != null
         #         ORDER BY CreatedDate DESC LIMIT 5
         # """
