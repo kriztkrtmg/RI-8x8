@@ -83,6 +83,28 @@ class OpenAIServiceClass():
             elif "negative" in normalized_response:
                 return "Negative"
             return "Neutral"
+        
+        if method == "call_reason":
+            keyword_map = {
+                "payment": "Payment Inquiry",
+                "mortgage": "Mortgage Updates",
+                "coverage": "Policy Inquiry / Coverage Questions",
+                "endorsement": "Endorsement",
+                "renewal": "Renewal / Remarket",
+                "remarket": "Renewal / Remarket",
+                "cancellation": "Policy Cancellation",
+                "business": "New Business",
+                "claims": "Claims",
+                "marketing": "Marketing / Spam",
+                "spam": "Marketing / Spam",
+                "complaint": "Complaint / Feedback",
+                "feedback": "Complaint / Feedback",
+                "document": "Policy Document Request (COI / POI / Dec Page / Auto ID Card)"
+            }
+            for keyword, category in keyword_map.items():
+                if keyword in normalized_response:
+                    return category
+            return "Unknown"
 
     def get_category_response(self, diarized_text, method):
         prompt_map = {
@@ -116,6 +138,7 @@ class OpenAIServiceClass():
         resolution = self.post_process_response('resolution', resolution)
 
         call_reason = call_reason_match.group(1).strip() if call_reason_match else None
+        call_reason = self.post_process_response('call_reason', call_reason)
 
         output_json = {
             "summary": summary,
