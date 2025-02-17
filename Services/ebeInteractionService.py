@@ -183,27 +183,42 @@ class EBEInteractionServiceClass():
         response = requests.get(endpoint, headers=headers)
         return response
         
-    def getInteractionDetails(self):
-        all_data = []
-        next_endpoint = self.endPoint
+    # def getInteractionDetailsAll(self):
+    #     all_data = []
+    #     next_endpoint = self.endPoint
 
-        while next_endpoint:
-            response = self.get_interaction_details(next_endpoint)
-            if response.status_code != 200:
-                raise Exception(
-                    f"Failed to fetch Survey Details. Status: {response.status_code} - {response.text}"
-                )
-            try:
-                response_data = response.json()
-                if response_data:
-                    all_data.extend(response_data)
-                    last_document_id = response.headers.get('Last-Document-Id', '').rstrip("=")
-                    if last_document_id:
-                        next_endpoint = f"{self.endPoint}&lastDocumentId={last_document_id}"
-                    else:
-                        next_endpoint = None
-            except json.JSONDecodeError as e:
-                raise Exception(f"Deserialization failed: {str(e)}")
-        if all_data:
-            return self.process_interaction_details(all_data)
-        return []
+    #     while next_endpoint:
+    #         response = self.get_interaction_details(next_endpoint)
+    #         if response.status_code != 200:
+    #             raise Exception(
+    #                 f"Failed to fetch Survey Details. Status: {response.status_code} - {response.text}"
+    #             )
+    #         try:
+    #             response_data = response.json()
+    #             if response_data:
+    #                 all_data.extend(response_data)
+    #                 last_document_id = response.headers.get('Last-Document-Id', '').rstrip("=")
+    #                 if last_document_id:
+    #                     next_endpoint = f"{self.endPoint}&lastDocumentId={last_document_id}"
+    #                 else:
+    #                     next_endpoint = None
+    #         except json.JSONDecodeError as e:
+    #             raise Exception(f"Deserialization failed: {str(e)}")
+    #     if all_data:
+    #         return self.process_interaction_details(all_data)
+    #     return []
+    
+    def getInteractionDetails(self):
+        response = self.get_interaction_details(self.endPoint)
+        if response.status_code != 200:
+            raise Exception(
+                f"Failed to fetch Survey Details. Status: {response.status_code} - {response.text}"
+            )
+        try:
+            logger.info(f"Fetching Interaction Details...")
+            response_data = response.json()
+            if response_data:
+                return self.process_interaction_details(response_data)
+            return []
+        except json.JSONDecodeError as e:
+            raise Exception(f"Deserialization failed: {str(e)}")

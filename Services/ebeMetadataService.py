@@ -100,6 +100,7 @@ class EBEMetadataServiceClass():
                     else:
                         created_ids.append(None)
                         error_msgs.append(item.get('errors'))
+                        logger.info(f"Failed to insert data : {item.get('errors')}")
 
         record_df['Call_Id'] = created_ids
         record_df['Insert_Error_Message'] = error_msgs
