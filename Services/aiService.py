@@ -42,24 +42,24 @@ class AIServiceClass():
             Returns:
                 DataFrame: A DataFrame containing the required records.
         """
-        query_str = f"""
-            SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c
-            FROM Call_Log__c
-            WHERE
-                Last_Stage__c != 'Completed' AND
-                Diarization_Speakers__c != null AND
-                Interaction_Creation_Time__c >= {self.start_date} AND
-                Interaction_Finished_Time__c <= {self.finish_date}
-                ORDER BY CreatedDate LIMIT 5
-        """
         # query_str = f"""
         #     SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c
         #     FROM Call_Log__c
         #     WHERE
         #         Last_Stage__c != 'Completed' AND
-        #         Diarization_Speakers__c != null
-        #         ORDER BY CreatedDate DESC LIMIT 5
+        #         Diarization_Speakers__c != null AND
+        #         Interaction_Creation_Time__c >= {self.start_date} AND
+        #         Interaction_Finished_Time__c <= {self.finish_date}
+        #         ORDER BY CreatedDate LIMIT 5
         # """
+        query_str = f"""
+            SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c
+            FROM Call_Log__c
+            WHERE
+                Last_Stage__c != 'Completed' AND
+                Diarization_Speakers__c != null
+                ORDER BY CreatedDate DESC LIMIT 8
+        """
         query_response = self.sf_conn.query_all(query_str)
         if query_response['totalSize'] != 0:
             record_df = pd.DataFrame(query_response['records']).drop(columns=['attributes'])
@@ -83,7 +83,7 @@ class AIServiceClass():
 
     def process_with_delay(self, row):
         result = self.content_class.process_recording_content(row)
-        time.sleep(60)
+        time.sleep(30)
         return result
 
     def run(self):
