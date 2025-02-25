@@ -56,7 +56,7 @@ class AIServiceClass():
             SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c
             FROM Call_Log__c
             WHERE
-                Last_Stage__c != 'Completed' AND
+                Last_Stage__c NOT IN ('Completed', 'Diarized') AND
                 Diarization_Speakers__c != null
                 ORDER BY CreatedDate DESC LIMIT 8
         """
