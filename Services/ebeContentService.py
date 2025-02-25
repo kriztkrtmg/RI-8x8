@@ -123,7 +123,7 @@ class EBEContentServiceClass():
         data = {
             "Interaction_Id__c" : interactionId,
             "Transcript_Link__c" : None,
-            "Summary__c" : None,
+            "Summary__c" : "There is no audio or transcript available for this call",
             "Sentiment__c": None,
             "Call_Reason_Automated__c": None,
             "Resolution__c": None,
@@ -154,7 +154,6 @@ class EBEContentServiceClass():
         diarization_texts = [text for text in diarization_texts if text is not None]
         if not diarization_texts:
             print(f"No diarization text for {interactionId}, skipping upload.")
-            data['Summary__c'] = "There is no audio or transcript available for this call"
             data['Last_Stage__c'] = "Diarized"
             return data
         
