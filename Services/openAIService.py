@@ -181,16 +181,22 @@ class OpenAIServiceClass():
             logger.error(f"Error occurred while getting transcriptions: {str(e)}")
             return None
         finally:
-            if os.path.exists(file_path):
-                os.remove(file_path)
+            os.remove(file_path)
         
     def get_diarization(self, file_path, agent_name):
         diarized_text = None
-
+        if not os.path.exists(file_path):
+            return None
+        if os.path.getsize(file_path) > 21000000:
+            logger.info(f"File size is greater than ~21MB, skipping transcription...")
+            os.remove(file_path)
+            return None
+        
         # Get the text response from the speech
         transcripted_text = self.get_transcriptions(file_path)
         if transcripted_text is None:
             return None
+        
         # Convert the raw text response into a diarized text
         diarized_text = self.diarize_recording(transcripted_text, agent_name)
         return diarized_text
