@@ -58,7 +58,7 @@ class AIServiceClass():
             WHERE
                 Last_Stage__c NOT IN ('Completed', 'Diarized') AND
                 Diarization_Speakers__c != null
-                ORDER BY CreatedDate DESC LIMIT 8
+                ORDER BY CreatedDate DESC LIMIT 5
         """
         query_response = self.sf_conn.query_all(query_str)
         if query_response['totalSize'] != 0:
