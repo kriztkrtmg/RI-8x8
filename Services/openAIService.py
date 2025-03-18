@@ -37,7 +37,7 @@ class OpenAIServiceClass():
         """
         try:
             completion = self.openai_client.chat.completions.create(
-                model="gpt-4o",
+                model="gpt-4o-mini",
                 messages=[
                     {"role": "system", "content": prompt_command},
                     {"role": "user", "content": prompt_data}
