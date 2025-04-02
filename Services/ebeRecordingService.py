@@ -7,10 +7,15 @@ from Services.ebeTokenService import EBETokenServiceClass
 class EBERecordingServiceClass():
 
     def __init__(self):
-        self.get_id_endpoint = (
+        self.get_id_endpoint_phone = (
             f"{RI_EightByEight_Config.BASE_URL}/"
             f"{RI_EightByEight_Config.RECORDING_OBJECT_CONTENT_ENDPOINT}"
-            f"{RI_EightByEight_Config.RECORDING_FILTER}"
+            f"{RI_EightByEight_Config.PHONE_RECORDING_FILTER}"
+        )
+        self.get_id_endpoint_voicemail = (
+            f"{RI_EightByEight_Config.BASE_URL}/"
+            f"{RI_EightByEight_Config.RECORDING_OBJECT_CONTENT_ENDPOINT}"
+            f"{RI_EightByEight_Config.VOICEMAIL_RECORDING_FILTER}"
         )
         self.token_class = EBETokenServiceClass()
 
@@ -38,12 +43,17 @@ class EBERecordingServiceClass():
         tags = content_list[0].get('tags', [])
         return any(tag['key'] == "isSplitInteraction" for tag in tags)
 
-    async def get_recording_object_info(self, interactionId):
+    async def get_recording_object_info(self, interactionId, mediaType):
         # If calls are forwarded, then we need to get recording metadata for each call legs.
         # These call legs have separate audio.
         # Later on we need to append all the diarized text into single text file.
         split_loops = ["A","B","C","D","E","F"]
-        full_url = f"{self.get_id_endpoint}{interactionId}"        
+        if mediaType == "Phone":
+            full_url = f"{self.get_id_endpoint_phone}{interactionId}"
+        elif mediaType == "VoiceMail":
+            full_url = f"{self.get_id_endpoint_voicemail}{interactionId}"
+        else:
+            return None
 
         response_data = await self.get_recording_object(full_url, interactionId)
         content_list = response_data.get('content', [])
@@ -52,7 +62,7 @@ class EBERecordingServiceClass():
             return None
         
         object_metalist = []
-        if self.check_isSplitInteraction(content_list):
+        if self.check_isSplitInteraction(content_list) and mediaType == "Phone":
             
             object_ids = []
             diarization_speakers = []
@@ -81,6 +91,9 @@ class EBERecordingServiceClass():
                     break
 
             object_metalist.extend([', '.join(object_ids), ', '.join(diarization_speakers)])     
+        elif mediaType == "VoiceMail":
+            object_id = content_list[0]['id']
+            object_metalist.extend([object_id, "VoiceMail"])
         else:
             object_id = content_list[0]['id']
             agent_name = next((tag.get('value') for tag in content_list[0].get('tags', []) if tag['key'] == "agentName"), None)

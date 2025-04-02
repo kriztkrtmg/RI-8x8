@@ -18,7 +18,8 @@ class RI_EightByEight_Config:
     
     RECORDING_LINK_ENDPOINT = 'https://qm-us-phoenix.8x8.com/#/search?guid='
     RECORDING_OBJECT_CONTENT_ENDPOINT = 'storage/us-west/v3/objects'
-    RECORDING_FILTER = '?filter=type==callcenterrecording;callId=='
+    PHONE_RECORDING_FILTER = '?filter=type==callcenterrecording;callId=='
+    VOICEMAIL_RECORDING_FILTER = '?filter=type==callcentervoicemail;callId=='
 
     TOKEN_VALIDATE_EXCEPTION = 'Token generation failed: Missing access_token or expires_in.';
     ANALYTICS_RESPONSE_EXCEPTION = 'Error: Response did not contain an ID.';

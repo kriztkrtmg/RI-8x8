@@ -39,17 +39,20 @@ class EightByEightIntegration():
         recording_class = EBERecordingServiceClass()
         interaction_ids = set(data_frame['Interaction_Id__c'])
 
-        async def fetch_recording_object_info(interaction_id):
+        interaction_media_dict = data_frame.set_index('Interaction_Id__c')['Media_Type__c'].to_dict()
+
+        async def fetch_recording_object_info(interaction_id, media_type):
             async with semaphore:
                 try:
-                    recording_object = await recording_class.get_recording_object_info(interaction_id)
+                    recording_object = await recording_class.get_recording_object_info(interaction_id, media_type)
                     if recording_object and len(recording_object) == 2:
                         return interaction_id, recording_object[0], recording_object[1]
                 except Exception as e:
                     print(f"Error fetching recording for {interaction_id}: {e}")
                     return interaction_id, None, None
 
-        tasks = [fetch_recording_object_info(each_interaction_id) for each_interaction_id in interaction_ids]
+
+        tasks = [fetch_recording_object_info(key, value) for key, value in interaction_media_dict.items()]
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
         object_ids_map = {}
