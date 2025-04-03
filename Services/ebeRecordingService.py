@@ -93,7 +93,7 @@ class EBERecordingServiceClass():
             object_metalist.extend([', '.join(object_ids), ', '.join(diarization_speakers)])     
         elif mediaType == "VoiceMail":
             object_id = content_list[0]['id']
-            object_metalist.extend([object_id, "VoiceMail"])
+            object_metalist.extend([object_id, "Speaker"])
         else:
             object_id = content_list[0]['id']
             agent_name = next((tag.get('value') for tag in content_list[0].get('tags', []) if tag['key'] == "agentName"), None)
