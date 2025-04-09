@@ -2,6 +2,7 @@ import json
 import requests
 import pandas as pd
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from Config.ebe_config import RI_EightByEight_Config
 from util.config import logger
 from Services.ebeTokenService import EBETokenServiceClass
@@ -92,11 +93,23 @@ class EBEInteractionServiceClass():
     def parse_value_to_datetime(self, value):
         try:
             date_time_str = value[:19].replace('T', ' ')
-            return datetime.strptime(date_time_str, '%Y-%m-%d %H:%M:%S') + timedelta(hours=5)
+            dt_final = datetime.strptime(date_time_str, '%Y-%m-%d %H:%M:%S')
+            # Localize to America/New_York
+            dt_final = dt_final.replace(tzinfo=ZoneInfo('America/New_York'))
+            dt_final = dt_final.astimezone(ZoneInfo('UTC'))
+            dt_final = dt_final.replace(tzinfo=None)
+            return dt_final
+            # return datetime.strptime(date_time_str, '%Y-%m-%d %H:%M:%S') + timedelta(hours=5)
         except Exception as e:
             try:
                 date_time_str_hm = value[:16].replace('T', ' ') + ':00'
-                return datetime.strptime(date_time_str_hm, '%Y-%m-%d %H:%M:%S') + timedelta(hours=5)
+                dt_final = datetime.strptime(date_time_str_hm, '%Y-%m-%d %H:%M:%S')
+                # Localize to America/New_York
+                dt_final = dt_final.replace(tzinfo=ZoneInfo('America/New_York'))
+                dt_final = dt_final.astimezone(ZoneInfo('UTC'))
+                dt_final = dt_final.replace(tzinfo=None)
+                return dt_final
+                # return datetime.strptime(date_time_str_hm, '%Y-%m-%d %H:%M:%S') + timedelta(hours=5)
             except Exception as fallback_exception:
                 print(f"Error parsing datetime: {fallback_exception}")
                 raise ValueError("Invalid date-time format") from fallback_exception
