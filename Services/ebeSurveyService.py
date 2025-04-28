@@ -4,7 +4,8 @@ from util.config import logger
 from Config.ebe_config import RI_EightByEight_Config
 from Services.ebeTokenService import EBETokenServiceClass
 
-class EBESurveyServiceClass():
+
+class EBESurveyServiceClass:
 
     def __init__(self, surveyId, sf_conn):
         self.surveyId = surveyId
@@ -21,39 +22,38 @@ class EBESurveyServiceClass():
         interaction_ids = []
 
         for item in items:
-            key = item.get('key')
-            value = item.get('value')
+            key = item.get("key")
+            value = item.get("value")
 
-            if key == 'interactionIds' and isinstance(value, list):
+            if key == "interactionIds" and isinstance(value, list):
                 interaction_ids = self.cast_list_to_string_list(value)
                 continue
-            elif key == 'startTime':
+            elif key == "startTime":
                 continue
-            elif key == 'results' and isinstance(value, list):
+            elif key == "results" and isinstance(value, list):
                 value = self.get_csat_score(value)
-            
-            if value is not None and str(value).strip() != '':
+
+            if value is not None and str(value).strip() != "":
                 temp_data[key] = value
 
         return self.build_record_list(temp_data, interaction_ids)
 
-   
     def cast_list_to_string_list(self, obj_list):
         """
         Convert a list of objects to a list of strings.
         """
         return [str(obj) for obj in obj_list]
-    
+
     def get_csat_score(self, results_list):
         """
         Extract the CSAT score from the results list.
         """
         for result in results_list:
             if isinstance(result, dict):
-                if result.get('questionId') == '4':
-                    return result.get('answerDigit')
+                if result.get("questionId") == "4":
+                    return result.get("answerDigit")
         return None
-    
+
     def build_record_list(self, temp_data, interaction_ids):
         """
         Create multiple records, each with a single interaction ID.
@@ -61,28 +61,28 @@ class EBESurveyServiceClass():
         records = []
         for interaction_id in interaction_ids:
             record = temp_data.copy()
-            record['interactionId'] = interaction_id
+            record["interactionId"] = interaction_id
             records.append(record)
-        
+
         return records
 
     def process_survey_details(self, response_data):
         record_data_list = []
         for survey in response_data:
-            items = survey.get('items', [])
+            items = survey.get("items", [])
             record_data_list.extend(self.get_record_data_list(items))
         return record_data_list
-    
+
     def get_survey_details(self, endpoint):
         ebe_token_class = EBETokenServiceClass()
         access_token = ebe_token_class.get_ebe_token()
         headers = {
-            'Authorization': f'Bearer {access_token}',
-            'Content-Type': 'application/json'
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
         }
         response = requests.get(endpoint, headers=headers)
         return response
-    
+
     # def getSurveyDetailsAll(self):
     #     all_data = []
     #     next_endpoint = self.endPoint
@@ -107,7 +107,7 @@ class EBESurveyServiceClass():
     #     if all_data:
     #         return self.process_survey_details(all_data)
     #     return []
-    
+
     def getSurveyDetails(self):
         response = self.get_survey_details(self.endPoint)
         if response.status_code != 200:

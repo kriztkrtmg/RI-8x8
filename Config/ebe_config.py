@@ -1,102 +1,88 @@
-
-
-
 class RI_EightByEight_Config:
-    
-    BASE_URL = 'https://api.8x8.com'
-    AUTH_ENDPOINT = 'oauth/v2/token'
-    ANALYTICS_ENDPOINT = 'analytics/cc/v7/historical-metrics/detailed-reports'
-    
-    INTERACTION_TYPE = 'detailed-reports-interaction-details'
-    INTERACTION_TITLE = 'Interaction Details'
-    
-    SURVEY_TYPE = 'detailed-reports-survey'
-    SURVEY_TITLE = 'Survey Details'
-    
-    TIME_ZONE = 'America/New_York'
-    DATA_SIZE = 'data?size=1000'
-    
-    RECORDING_LINK_ENDPOINT = 'https://qm-us-phoenix.8x8.com/#/search?guid='
-    RECORDING_OBJECT_CONTENT_ENDPOINT = 'storage/us-west/v3/objects'
-    PHONE_RECORDING_FILTER = '?filter=type==callcenterrecording;callId=='
-    VOICEMAIL_RECORDING_FILTER = '?filter=type==callcentervoicemail;callId=='
 
-    TOKEN_VALIDATE_EXCEPTION = 'Token generation failed: Missing access_token or expires_in.';
-    ANALYTICS_RESPONSE_EXCEPTION = 'Error: Response did not contain an ID.';
-    
+    BASE_URL = "https://api.8x8.com"
+    AUTH_ENDPOINT = "oauth/v2/token"
+    ANALYTICS_ENDPOINT = "analytics/cc/v7/historical-metrics/detailed-reports"
+
+    INTERACTION_TYPE = "detailed-reports-interaction-details"
+    INTERACTION_TITLE = "Interaction Details"
+
+    SURVEY_TYPE = "detailed-reports-survey"
+    SURVEY_TITLE = "Survey Details"
+
+    TIME_ZONE = "America/New_York"
+    DATA_SIZE = "data?size=1000"
+
+    RECORDING_LINK_ENDPOINT = "https://qm-us-phoenix.8x8.com/#/search?guid="
+    RECORDING_OBJECT_CONTENT_ENDPOINT = "storage/us-west/v3/objects"
+    PHONE_RECORDING_FILTER = "?filter=type==callcenterrecording;callId=="
+    VOICEMAIL_RECORDING_FILTER = "?filter=type==callcentervoicemail;callId=="
+
+    TOKEN_VALIDATE_EXCEPTION = (
+        "Token generation failed: Missing access_token or expires_in."
+    )
+    ANALYTICS_RESPONSE_EXCEPTION = "Error: Response did not contain an ID."
+
     INTERACTION_METRICS = [
-        'agentNotes',
-        'channelId',
-        'channelName',
-        'creationTime',
-        'customerName',
-        'direction',
-        'destination',
-        'finishedTime',
-        'interactionId',
-        'interactionType',
-        'mediaType',
-        'origination',
-        'outboundPhoneCode',
-        'outcome',
-        'participantName',
-        'participantOfferAction',
-        'participantHandlingDuration',
-        'queueName',
-        'transactionId',
-        'wrapUpCodeText'
+        "agentNotes",
+        "channelId",
+        "channelName",
+        "creationTime",
+        "customerName",
+        "direction",
+        "destination",
+        "finishedTime",
+        "interactionId",
+        "interactionType",
+        "mediaType",
+        "origination",
+        "outboundPhoneCode",
+        "outcome",
+        "participantName",
+        "participantOfferAction",
+        "participantHandlingDuration",
+        "queueName",
+        "transactionId",
+        "wrapUpCodeText",
     ]
-    
-    SURVEY_METRICS = [
-        'interactionIds',
-        'questionId',
-        'answerDigit'
-    ]
-    
+
+    SURVEY_METRICS = ["interactionIds", "questionId", "answerDigit"]
+
     # Dictionary Mapping to Call_Log__c Object fields
     KEY_MAPPING = {
-        'agentNotes': 'Agent_Notes__c',
-        'channelId': 'Channel_Id__c',
-        'channelName': 'Channel_Name__c',
-        'customerName': 'Customer_Name__c',
-        'direction': 'Direction__c',
-        'interactionId': 'Interaction_Id__c',
-        'interactionType': 'Interaction_Type__c',
-        'mediaType': 'Media_Type__c',
-        'outboundPhoneCode': 'Outbound_Phone_Code__c',
-        'outcome': 'Outcome__c',
-        'queueName': 'Queue_Name__c',
-        'creationTime': 'Interaction_Creation_Time__c',
-        'finishedTime': 'Interaction_Finished_Time__c',
-        'transactionId': 'Transaction_Id__c',
-        'wrapUpCodeText': 'Call_Reason__c',
-        
-        'source': 'Source__c',
-        'lastStage': 'Last_Stage__c',
-        'agentNames': 'Agent_Names__c',
-        'agentOfferActions': 'Offer_Action__c',
-        'participantHandlingDuration': 'Duration__c',
-        'durationInSeconds': 'Duration_In_Seconds__c',
-        'customerNumber': 'Customer_Number__c',
-        'results': 'CSAT_Score__c',
-        'recordingLink': 'Call_Recording_Link__c'
+        "agentNotes": "Agent_Notes__c",
+        "channelId": "Channel_Id__c",
+        "channelName": "Channel_Name__c",
+        "customerName": "Customer_Name__c",
+        "direction": "Direction__c",
+        "interactionId": "Interaction_Id__c",
+        "interactionType": "Interaction_Type__c",
+        "mediaType": "Media_Type__c",
+        "outboundPhoneCode": "Outbound_Phone_Code__c",
+        "outcome": "Outcome__c",
+        "queueName": "Queue_Name__c",
+        "creationTime": "Interaction_Creation_Time__c",
+        "finishedTime": "Interaction_Finished_Time__c",
+        "transactionId": "Transaction_Id__c",
+        "wrapUpCodeText": "Call_Reason__c",
+        "source": "Source__c",
+        "lastStage": "Last_Stage__c",
+        "agentNames": "Agent_Names__c",
+        "agentOfferActions": "Offer_Action__c",
+        "participantHandlingDuration": "Duration__c",
+        "durationInSeconds": "Duration_In_Seconds__c",
+        "customerNumber": "Customer_Number__c",
+        "results": "CSAT_Score__c",
+        "recordingLink": "Call_Recording_Link__c",
     }
-    
+
     # List of Survey Search Query
     SURVEY_SEARCH_QUERY = [
+        {"field": "questionId", "operator": "in", "value": ["4"]},
+        {"field": "answerType", "operator": "in", "value": ["valid"]},
         {
-            'field': 'questionId',
-            'operator': 'in',
-            'value': ['4']
+            "field": "answerDigit",
+            "operator": "in",
+            "value": ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
         },
-        {
-            'field': 'answerType',
-            'operator': 'in',
-            'value': ['valid']
-        },
-        {
-            'field': 'answerDigit',
-            'operator': 'in',
-            'value': ['1', '2', '3', '4', '5', '6', '7', '8', '9']
-        }
     ]

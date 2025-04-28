@@ -7,7 +7,8 @@ from Config.ebe_config import RI_EightByEight_Config
 from util.config import logger
 from Services.ebeTokenService import EBETokenServiceClass
 
-class EBEInteractionServiceClass():
+
+class EBEInteractionServiceClass:
 
     def __init__(self, interactionId, sf_conn):
         self.interactionId = interactionId
@@ -24,14 +25,16 @@ class EBEInteractionServiceClass():
         unique_names = set()
         offer_actions_formatted = []
         for participant in value_list:
-            participant_name = participant.get('participantName')
-            participant_offer_action = participant.get('participantOfferAction')
+            participant_name = participant.get("participantName")
+            participant_offer_action = participant.get("participantOfferAction")
             unique_names.add(participant_name)
-            offer_actions_formatted.append(f"{participant_name} - {participant_offer_action}")
+            offer_actions_formatted.append(
+                f"{participant_name} - {participant_offer_action}"
+            )
 
-        agent_names = ', '.join(unique_names)
-        agent_offer_actions = ', '.join(offer_actions_formatted)
-        return {'agentNames': agent_names, 'agentOfferActions': agent_offer_actions}
+        agent_names = ", ".join(unique_names)
+        agent_offer_actions = ", ".join(offer_actions_formatted)
+        return {"agentNames": agent_names, "agentOfferActions": agent_offer_actions}
 
     def get_duration(self, creation_date_time, finished_date_time):
         duration_seconds = (finished_date_time - creation_date_time).total_seconds()
@@ -39,52 +42,52 @@ class EBEInteractionServiceClass():
         minutes = int((duration_seconds % 3600) // 60)
         seconds = int(duration_seconds % 60)
 
-        duration_str = ''
+        duration_str = ""
         if hours > 0:
-            duration_str += f'{hours} hour' + ('s' if hours > 1 else '') + ' '
+            duration_str += f"{hours} hour" + ("s" if hours > 1 else "") + " "
         if minutes > 0:
-            duration_str += f'{minutes} minute' + ('s' if minutes > 1 else '') + ' '
+            duration_str += f"{minutes} minute" + ("s" if minutes > 1 else "") + " "
         if seconds > 0 or not duration_str:
-            duration_str += f'{seconds} second' + ('s' if seconds > 1 else '')
-        
+            duration_str += f"{seconds} second" + ("s" if seconds > 1 else "")
+
         return duration_str
-    
+
     def get_handling_duration(self, handling_duration):
         handling_duration = int(handling_duration)
-        duration_seconds = handling_duration/1000
+        duration_seconds = handling_duration / 1000
         hours = int(duration_seconds // 3600)
         minutes = int((duration_seconds % 3600) // 60)
         seconds = int(duration_seconds % 60)
 
-        duration_str = ''
+        duration_str = ""
         if hours > 0:
-            duration_str += f'{hours} hour' + ('s' if hours > 1 else '') + ' '
+            duration_str += f"{hours} hour" + ("s" if hours > 1 else "") + " "
         if minutes > 0:
-            duration_str += f'{minutes} minute' + ('s' if minutes > 1 else '') + ' '
+            duration_str += f"{minutes} minute" + ("s" if minutes > 1 else "") + " "
         if seconds > 0 or not duration_str:
-            duration_str += f'{seconds} second' + ('s' if seconds > 1 else '')
-        
-        return duration_str, duration_seconds
-    
-    def handle_empty_direction(self, record):
-        media_type = str(record.get('mediaType'))
-        interaction_type = str(record.get('interactionType'))
+            duration_str += f"{seconds} second" + ("s" if seconds > 1 else "")
 
-        if media_type == 'VoiceMail':
-            record['direction'] = 'InboundDir'
-            record['customerNumber'] = record.get('origination')
-        elif interaction_type == 'InternalCall':
-            record['direction'] = 'OutboundDir'
+        return duration_str, duration_seconds
+
+    def handle_empty_direction(self, record):
+        media_type = str(record.get("mediaType"))
+        interaction_type = str(record.get("interactionType"))
+
+        if media_type == "VoiceMail":
+            record["direction"] = "InboundDir"
+            record["customerNumber"] = record.get("origination")
+        elif interaction_type == "InternalCall":
+            record["direction"] = "OutboundDir"
 
     def handle_existing_direction(self, record):
-        direction = str(record.get('direction'))
-        if direction == 'InboundDir' and 'origination' in record:
-            record['customerNumber'] = record.get('origination')
-        elif direction == 'OutboundDir' and 'destination' in record:
-            record['customerNumber'] = record.get('destination')
+        direction = str(record.get("direction"))
+        if direction == "InboundDir" and "origination" in record:
+            record["customerNumber"] = record.get("origination")
+        elif direction == "OutboundDir" and "destination" in record:
+            record["customerNumber"] = record.get("destination")
 
     def evaluate_and_modify_map(self, record):
-        if 'direction' not in record:
+        if "direction" not in record:
             self.handle_empty_direction(record)
         else:
             self.handle_existing_direction(record)
@@ -92,70 +95,76 @@ class EBEInteractionServiceClass():
 
     def parse_value_to_datetime(self, value):
         try:
-            date_time_str = value[:19].replace('T', ' ')
-            dt_final = datetime.strptime(date_time_str, '%Y-%m-%d %H:%M:%S')
+            date_time_str = value[:19].replace("T", " ")
+            dt_final = datetime.strptime(date_time_str, "%Y-%m-%d %H:%M:%S")
             # Localize to America/New_York
-            dt_final = dt_final.replace(tzinfo=ZoneInfo('America/New_York'))
-            dt_final = dt_final.astimezone(ZoneInfo('UTC'))
+            dt_final = dt_final.replace(tzinfo=ZoneInfo("America/New_York"))
+            dt_final = dt_final.astimezone(ZoneInfo("UTC"))
             dt_final = dt_final.replace(tzinfo=None)
             return dt_final
             # return datetime.strptime(date_time_str, '%Y-%m-%d %H:%M:%S') + timedelta(hours=5)
         except Exception as e:
             try:
-                date_time_str_hm = value[:16].replace('T', ' ') + ':00'
-                dt_final = datetime.strptime(date_time_str_hm, '%Y-%m-%d %H:%M:%S')
+                date_time_str_hm = value[:16].replace("T", " ") + ":00"
+                dt_final = datetime.strptime(date_time_str_hm, "%Y-%m-%d %H:%M:%S")
                 # Localize to America/New_York
-                dt_final = dt_final.replace(tzinfo=ZoneInfo('America/New_York'))
-                dt_final = dt_final.astimezone(ZoneInfo('UTC'))
+                dt_final = dt_final.replace(tzinfo=ZoneInfo("America/New_York"))
+                dt_final = dt_final.astimezone(ZoneInfo("UTC"))
                 dt_final = dt_final.replace(tzinfo=None)
                 return dt_final
                 # return datetime.strptime(date_time_str_hm, '%Y-%m-%d %H:%M:%S') + timedelta(hours=5)
             except Exception as fallback_exception:
                 print(f"Error parsing datetime: {fallback_exception}")
                 raise ValueError("Invalid date-time format") from fallback_exception
-            
+
     def get_record_data(self, items):
         record_data = {}
         creation_date_time = None
         finished_date_time = None
         for item in items:
-            key = item['key']
-            value = item.get('value')
-            
+            key = item["key"]
+            value = item.get("value")
+
             if isinstance(value, dict):
-                value = value.get('value')
+                value = value.get("value")
 
             elif isinstance(value, list):
-                if key == 'participants' and value:
+                if key == "participants" and value:
                     participant_data = self.process_participants_key(value)
-                    record_data['agentNames'] = participant_data['agentNames']
-                    record_data['agentOfferActions'] = participant_data['agentOfferActions']
-                    continue;
+                    record_data["agentNames"] = participant_data["agentNames"]
+                    record_data["agentOfferActions"] = participant_data[
+                        "agentOfferActions"
+                    ]
+                    continue
                 else:
-                    value = ', '.join(map(str, value)) if value else ''
+                    value = ", ".join(map(str, value)) if value else ""
 
-            if key == 'time' and isinstance(value, str):
+            if key == "time" and isinstance(value, str):
                 continue
-            if key == 'participantHandlingDuration' and isinstance(value, int):
-                handling_duraction, handling_duraction_seconds = self.get_handling_duration(value)
+            if key == "participantHandlingDuration" and isinstance(value, int):
+                handling_duraction, handling_duraction_seconds = (
+                    self.get_handling_duration(value)
+                )
                 record_data[key] = handling_duraction
-                record_data['durationInSeconds'] = handling_duraction_seconds
+                record_data["durationInSeconds"] = handling_duraction_seconds
                 continue
-            if key == 'creationTime' and isinstance(value, str):
+            if key == "creationTime" and isinstance(value, str):
                 creation_date_time = self.parse_value_to_datetime(value)
                 record_data[key] = creation_date_time
                 continue
-            if key == 'finishedTime' and isinstance(value, str):
+            if key == "finishedTime" and isinstance(value, str):
                 finished_date_time = self.parse_value_to_datetime(value)
                 record_data[key] = finished_date_time
                 continue
-        
+
             # if creation_date_time and finished_date_time:
             #     record_data['duration'] = self.get_duration(creation_date_time, finished_date_time)
 
-            if key == 'interactionId' and isinstance(value, str):
-                record_data['recordingLink'] = f"{RI_EightByEight_Config.RECORDING_LINK_ENDPOINT}{value}"
-            
+            if key == "interactionId" and isinstance(value, str):
+                record_data["recordingLink"] = (
+                    f"{RI_EightByEight_Config.RECORDING_LINK_ENDPOINT}{value}"
+                )
+
             if value:
                 record_data[key] = value
 
@@ -166,17 +175,23 @@ class EBEInteractionServiceClass():
         new_record_df = pd.DataFrame(record_data_list)
         query_str = "SELECT Id, Interaction_Id__c from Call_Log__c"
         query_response = self.sf_conn.query_all(query_str)
-        if query_response['totalSize'] != 0:
-            existing_record_df = pd.DataFrame(query_response['records']).drop(columns=['attributes'])
-            new_record_df = new_record_df[~new_record_df['interactionId'].isin(existing_record_df['Interaction_Id__c'])]
-        return new_record_df.to_dict('records')
+        if query_response["totalSize"] != 0:
+            existing_record_df = pd.DataFrame(query_response["records"]).drop(
+                columns=["attributes"]
+            )
+            new_record_df = new_record_df[
+                ~new_record_df["interactionId"].isin(
+                    existing_record_df["Interaction_Id__c"]
+                )
+            ]
+        return new_record_df.to_dict("records")
 
     def process_interaction_details(self, response_data):
         record_data_list = []
         for interaction in response_data:
-            items = interaction.get('items', [])
+            items = interaction.get("items", [])
             record_data = self.get_record_data(items)
-            record_data['source'] = '8x8'
+            record_data["source"] = "8x8"
             record_data_list.append(record_data)
         # if record_data_list:
         #     filtered_record_data_list = self.filter_record_data_list(record_data_list)
@@ -185,17 +200,17 @@ class EBEInteractionServiceClass():
             filtered_record_data_list = self.filter_record_data_list(record_data_list)
             return filtered_record_data_list
         return record_data_list
-    
+
     def get_interaction_details(self, endpoint):
         ebe_token_class = EBETokenServiceClass()
         access_token = ebe_token_class.get_ebe_token()
         headers = {
-            'Authorization': f'Bearer {access_token}',
-            'Content-Type': 'application/json'
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
         }
         response = requests.get(endpoint, headers=headers)
         return response
-        
+
     # def getInteractionDetailsAll(self):
     #     all_data = []
     #     next_endpoint = self.endPoint
@@ -220,7 +235,7 @@ class EBEInteractionServiceClass():
     #     if all_data:
     #         return self.process_interaction_details(all_data)
     #     return []
-    
+
     def getInteractionDetails(self):
         response = self.get_interaction_details(self.endPoint)
         if response.status_code != 200:

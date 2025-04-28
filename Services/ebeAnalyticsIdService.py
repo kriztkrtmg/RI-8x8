@@ -1,10 +1,10 @@
-
 import json
 import requests
 from Services.ebeTokenService import EBETokenServiceClass
 from Config.ebe_config import RI_EightByEight_Config
 
-class EBEAnalyticsIdService():
+
+class EBEAnalyticsIdService:
 
     def __init__(self, **kwargs):
         self.startDt = kwargs.get("startDt")
@@ -34,14 +34,11 @@ class EBEAnalyticsIdService():
                 "type": RI_EightByEight_Config.SURVEY_TYPE,
                 "metrics": RI_EightByEight_Config.SURVEY_METRICS,
                 "searchQuery": RI_EightByEight_Config.SURVEY_SEARCH_QUERY,
-            }
+            },
         }
         request_body_map = {
-            "dateRange": {
-                "start": startingDt,
-                "end": self.finishDt
-            },
-            "timezone": RI_EightByEight_Config.TIME_ZONE
+            "dateRange": {"start": startingDt, "end": self.finishDt},
+            "timezone": RI_EightByEight_Config.TIME_ZONE,
         }
 
         if analyticsType in config_map:
@@ -62,14 +59,14 @@ class EBEAnalyticsIdService():
         """
         ebe_token_class = EBETokenServiceClass()
         access_token = ebe_token_class.get_ebe_token()
-        
+
         headers = {
             "Authorization": f"Bearer {access_token}",
             "Content-Type": "application/json",
         }
 
         request_body = self.buildRequestBodyMap(analyticsType, startingDt)
-        
+
         response = requests.post(self.endPoint, headers=headers, json=request_body)
 
         if response.status_code != 200:
