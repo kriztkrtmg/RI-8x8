@@ -31,6 +31,7 @@ class RI_EightByEight_Config:
         "customerName",
         "direction",
         "destination",
+        "externalTransactionData",
         "finishedTime",
         "interactionId",
         "interactionType",
@@ -50,6 +51,7 @@ class RI_EightByEight_Config:
 
     # Dictionary Mapping to Call_Log__c Object fields
     KEY_MAPPING = {
+        # Fields Mapping to Call_Log__c Object directly from 8x8 Response
         "agentNotes": "Agent_Notes__c",
         "channelId": "Channel_Id__c",
         "channelName": "Channel_Name__c",
@@ -65,6 +67,7 @@ class RI_EightByEight_Config:
         "finishedTime": "Interaction_Finished_Time__c",
         "transactionId": "Transaction_Id__c",
         "wrapUpCodeText": "Call_Reason__c",
+        # Fields Mapping to Call_Log__c Object after processing from 8x8 Response
         "source": "Source__c",
         "lastStage": "Last_Stage__c",
         "agentNames": "Agent_Names__c",
@@ -74,6 +77,10 @@ class RI_EightByEight_Config:
         "customerNumber": "Customer_Number__c",
         "results": "CSAT_Score__c",
         "recordingLink": "Call_Recording_Link__c",
+        "accountId": "Account__c",
+        "policyId": "Policy__c",
+        "taskId": "Task_Id__c",
+        "callPurpose": "Call_Purpose__c"
     }
 
     # List of Survey Search Query

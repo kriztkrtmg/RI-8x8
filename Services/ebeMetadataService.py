@@ -37,6 +37,8 @@ class EBEMetadataServiceClass:
     def transformDetails(self, mergedRecords):
         string_cols = [
             "agentNotes",
+            "accountId",
+            "callPurpose",
             "channelId",
             "channelName",
             "customerName",
@@ -51,8 +53,10 @@ class EBEMetadataServiceClass:
             "outcome",
             "participantName",
             "participantOfferAction",
+            "policyId",
             "queueName",
             "recordingLink",
+            "taskId",
             "transactionId",
             "wrapUpCodeText",
         ]
@@ -92,6 +96,12 @@ class EBEMetadataServiceClass:
             mergedRecords["customerNumber"] = mergedRecords["customerNumber"].apply(
                 self.processCustomerNumber
             )
+
+        mergedRecords.replace(
+            to_replace=[None, "nan", "None", "null", "N/A", "NA"],
+            value=pd.NA,
+            inplace=True,
+        )
 
         # Map needed columns
         required_keys = [
