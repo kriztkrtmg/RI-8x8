@@ -1,7 +1,9 @@
 import time
+
 # import numpy as np
 import pandas as pd
 from util.config import logger
+
 # from concurrent.futures import ThreadPoolExecutor
 from Config.ebe_config import RI_EightByEight_Config
 from Services.ebeTokenService import EBETokenServiceClass
@@ -9,7 +11,8 @@ from Connector.salesforce_connector import SFConnectionClass
 from Services.ebeContentService import EBEContentServiceClass
 from Services.ebeMetadataService import EBEMetadataServiceClass
 
-class AIServiceClass():
+
+class AIServiceClass:
 
     def __init__(self, env, start_date, finish_date):
         self.env = env
@@ -24,23 +27,23 @@ class AIServiceClass():
         self.content_class = EBEContentServiceClass(self.env)
         self.metadata_class = EBEMetadataServiceClass(self.sf_conn)
         self.columns_needed = [
-            'Id',
-            'Summary__c',
-            'Sentiment__c',
-            'Resolution__c',
-            'Call_Reason_Automated__c',
-            'Transcript_Link__c',
-            'Last_Stage__c',
-            'Audio_File__c'
+            "Id",
+            "Summary__c",
+            "Sentiment__c",
+            "Resolution__c",
+            "Call_Reason_Automated__c",
+            "Transcript_Link__c",
+            "Last_Stage__c",
+            "Audio_File__c",
         ]
 
     def get_records(self):
         """
-            This function fetches records from Salesforce that are not completed,
-            have diarization speakers assigned, and within the given date range.
-            
-            Returns:
-                DataFrame: A DataFrame containing the required records.
+        This function fetches records from Salesforce that are not completed,
+        have diarization speakers assigned, and within the given date range.
+
+        Returns:
+            DataFrame: A DataFrame containing the required records.
         """
         # query_str = f"""
         #     SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c
@@ -61,11 +64,13 @@ class AIServiceClass():
                 ORDER BY CreatedDate DESC LIMIT 8
         """
         query_response = self.sf_conn.query_all(query_str)
-        if query_response['totalSize'] != 0:
-            record_df = pd.DataFrame(query_response['records']).drop(columns=['attributes'])
+        if query_response["totalSize"] != 0:
+            record_df = pd.DataFrame(query_response["records"]).drop(
+                columns=["attributes"]
+            )
             return record_df
         return pd.DataFrame()
-    
+
     # def process_rows_parallel(self, record_df, max_workers, batch_size):
     #     records = record_df.to_dict(orient="records")
     #     batches = np.array_split(records, len(records) // batch_size + 1)
@@ -88,25 +93,25 @@ class AIServiceClass():
 
     def run(self):
         """
-            This function is responsible for following things:
-                - Storing Audio files & Diarization text in S3 bucket.
-                - Getting Summary, Sentiment, Resolution, Call Reason based on Diarization text.
-                - Updating the records with the results.
-                    value updates to the fields -> columns_needed
+        This function is responsible for following things:
+            - Storing Audio files & Diarization text in S3 bucket.
+            - Getting Summary, Sentiment, Resolution, Call Reason based on Diarization text.
+            - Updating the records with the results.
+                value updates to the fields -> columns_needed
         """
         record_df = self.get_records()
         if record_df.empty:
             logger.info(f"No records needed to process openAI methods...")
             return None
 
-        openai_results = record_df.apply(lambda row: self.process_with_delay(row), axis=1)
+        openai_results = record_df.apply(
+            lambda row: self.process_with_delay(row), axis=1
+        )
         openai_df = pd.DataFrame([sublist for sublist in openai_results])
-        merged_df = pd.merge(openai_df, record_df, how='left', on='Interaction_Id__c')
+        merged_df = pd.merge(openai_df, record_df, how="left", on="Interaction_Id__c")
         merged_df = merged_df[self.columns_needed]
 
         result_df = self.metadata_class.update_metadata(merged_df)
 
         # merged_df = self.process_rows_parallel(record_df, max_workers=4, batch_size=20)
         # self.metadata_class.update_metadata(merged_df)
-
-        

@@ -1,4 +1,3 @@
-
 import argparse
 from datetime import datetime, timedelta
 from util.config import logger
@@ -6,11 +5,19 @@ from util.config import logger
 from Services.ebeIntegrationService import EightByEightIntegration
 from Services.aiService import AIServiceClass
 
-parser = argparse.ArgumentParser(description='8x8 integration with OpenAI models')
-parser.add_argument('--environment', '-env', default='dev', choices=['dev', 'qa', 'prod'])
-parser.add_argument('--startDate', '-s', help='Start date in "YYYY-MM-DD HH:MM:SS" format.')
-parser.add_argument('--finishDate', '-f', help='Start date in "YYYY-MM-DD HH:MM:SS" format.')
-parser.add_argument('--process', '-p', help='Process Definition', choices=['ebe', 'openai'])
+parser = argparse.ArgumentParser(description="8x8 integration with OpenAI models")
+parser.add_argument(
+    "--environment", "-env", default="dev", choices=["dev", "qa", "prod"]
+)
+parser.add_argument(
+    "--startDate", "-s", help='Start date in "YYYY-MM-DD HH:MM:SS" format.'
+)
+parser.add_argument(
+    "--finishDate", "-f", help='Start date in "YYYY-MM-DD HH:MM:SS" format.'
+)
+parser.add_argument(
+    "--process", "-p", help="Process Definition", choices=["ebe", "openai"]
+)
 
 args = parser.parse_args()
 env = args.environment
@@ -24,14 +31,16 @@ else:
 if args.startDate:
     startDt = datetime.strptime(args.startDate, "%Y-%m-%d %H:%M:%S")
 else:
-    startDt = (finishDt - timedelta(hours=18)).replace(minute=0, second=0, microsecond=0)
+    startDt = (finishDt - timedelta(hours=18)).replace(
+        minute=0, second=0, microsecond=0
+    )
 
 startDtForSurvey = startDt - timedelta(days=1)
 startDtForSurvey = startDtForSurvey.strftime("%Y-%m-%dT%H:%M:%S.000Z")
 startDt = startDt.strftime("%Y-%m-%dT%H:%M:%S.000Z")
 finishDt = finishDt.strftime("%Y-%m-%dT%H:%M:%S.999Z")
 
-if __name__ == '__main__':
+if __name__ == "__main__":
 
     logger.info(f"Start Time of Interaction : {startDt}")
     logger.info(f"Start Time of Survey : {startDtForSurvey}")
@@ -43,12 +52,11 @@ if __name__ == '__main__':
             env=env,
             start_date=startDt,
             finish_date=finishDt,
-            start_date_for_Survey=startDtForSurvey
-            
+            start_date_for_Survey=startDtForSurvey,
         )
         integration.run()
         logger.info(f"Interaction & Survey process completed...")
-        
+
     if sync_process == "openai":
         logger.info(f"Processing OpenAI Services...")
         aiService = AIServiceClass(
@@ -58,10 +66,3 @@ if __name__ == '__main__':
         )
         aiService.run()
         logger.info(f" OpenAI Services Completed...")
-        
-    
-    
-    
-    
-
-    

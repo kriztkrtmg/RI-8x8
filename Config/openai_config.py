@@ -1,8 +1,5 @@
-
-
-
 class RI_OpenAI_Config:
-    
+
     DIARIZATION_PROMPT = """
         You are a diarization assistant. Your task is to separate the provided transcription
         into two speakers: One is the caller and the other is the agent from Renegade Insurance Agency.
@@ -60,4 +57,3 @@ class RI_OpenAI_Config:
     @classmethod
     def get_diarization_prompt(cls, agent_name):
         return cls.DIARIZATION_PROMPT.format(agent_name)
-        
