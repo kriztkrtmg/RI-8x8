@@ -117,6 +117,41 @@ class EBEInteractionServiceClass:
                 print(f"Error parsing datetime: {fallback_exception}")
                 raise ValueError("Invalid date-time format") from fallback_exception
 
+    def get_external_transaction_data(self, value: str) -> dict:
+        """
+        Extracts and maps specific key-value pairs from a formatted string into a dictionary.
+
+        The input string should have the format: "[Key1|Value1][Key2|Value2]...".
+        Only certain keys are extracted and renamed according to a predefined mapping.
+
+        Args:
+            value (str): The formatted input string containing transaction data.
+
+        Returns:
+            dict: A dictionary with keys: 'account_id', 'policy_id', 'task_id', and 'call_purpose'.
+                The values are extracted from the string or set to None if not found or if the input is "null".
+        """
+        key_map = {
+            "accountid": "account_id",
+            "policyid": "policy_id",
+            "taskid": "task_id",
+            "source": "call_purpose",
+        }
+
+        data = {mapped_key: None for mapped_key in key_map.values()}
+
+        # Remove leading/trailing brackets and split by "]["
+        parts = value.strip("[]").split("][")
+        for part in parts:
+            if "|" not in part:
+                continue
+            key, val = map(str.strip, part.split("|", 1))
+            mapped_key = key_map.get(key.lower())
+            if mapped_key:
+                data[mapped_key] = val
+
+        return data
+
     def get_record_data(self, items):
         record_data = {}
         creation_date_time = None
@@ -155,6 +190,14 @@ class EBEInteractionServiceClass:
             if key == "finishedTime" and isinstance(value, str):
                 finished_date_time = self.parse_value_to_datetime(value)
                 record_data[key] = finished_date_time
+                continue
+            if key == "externalTransactionData" and isinstance(value, str):
+                if value != "null":
+                    ext_txn_data = self.get_external_transaction_data(value)
+                    record_data["accountId"] = ext_txn_data.get("account_id")
+                    record_data["policyId"] = ext_txn_data.get("policy_id")
+                    record_data["taskId"] = ext_txn_data.get("task_id")
+                    record_data["callPurpose"] = ext_txn_data.get("call_purpose")
                 continue
 
             # if creation_date_time and finished_date_time:
