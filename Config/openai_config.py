@@ -54,6 +54,19 @@ class RI_OpenAI_Config:
         Give me a output in simple format. summary=, sentiment=, resolution=, call_reason=
     """
 
+    # OPEN AI AGENT API ENDPOINTS
+    CREATE_THREAD = "https://api.openai.com/v1/threads"
+    ADD_MESSAGE_TO_THREAD = "https://api.openai.com/v1/threads/{thread_id}/messages"
+    RUN_ASSISTANT = "https://api.openai.com/v1/threads/{thread_id}/runs"
+    CHECK_RUN_STATUS = "https://api.openai.com/v1/threads/{thread_id}/runs/{run_id}"
+    CHECK_RESPONSE = "https://api.openai.com/v1/threads/{thread_id}/messages"
+
+    # Mapping for OpenAI Agents for Call QA
+    AGENT_ID = {
+        "OTHERS_CALL_QA": "asst_xHJF0fkcdaAqQ5D6IQGHcKqP",
+        "RISK_REVIEW_CALL_QA": "asst_gJdyqcv1pK702P27aVkIinnd",
+    }
+
     @classmethod
     def get_diarization_prompt(cls, agent_name):
         return cls.DIARIZATION_PROMPT.format(agent_name)
