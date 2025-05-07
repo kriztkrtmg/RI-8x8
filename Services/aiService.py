@@ -35,6 +35,38 @@ class AIServiceClass:
             "Transcript_Link__c",
             "Last_Stage__c",
             "Audio_File__c",
+            # Call Quality Assessment Related Fields
+            "Final_Score_5_Scale__c",
+            "Final_Score_100_Scale__c",
+            "Action_Plan__c",
+            "Overall_Comments__c",
+            "Greeting_and_Call_Opening_Score__c",
+            "Greeting_and_Call_Opening_Comments__c",
+            "Verification_and_Compliance_Score__c",
+            "Verification_and_Compliance_Comments__c",
+            "Communication_Quality_Score__c",
+            "Communication_Quality_Comments__c",
+            "Request_Identification_Score__c",
+            "Request_Identification_Comments__c",
+            "Empathy_and_Engagement_Score__c",
+            "Empathy_and_Engagement_Comments__c",
+            "Adherence_to_Policies_Score__c",
+            "Adherence_to_Policies_Comments__c",
+            "Script_Adherence_Failures__c",
+            "Call_Outcome_Score__c",
+            "Call_Outcome_Comments__c",
+            "Additional_Opportunities_Score__c",
+            "Additional_Opportunities_Comments__c",
+            "Addressed_Price_and_Motivator_Score__c",
+            "Addressed_Price_and_Motivator_Comments__c",
+            "Risk_Review_Coverage_Evaluation_Score__c",
+            "Risk_Review_Coverage_Evaluation_Comments__c",
+            "RM_Decision_and_Explanation_Score__c",
+            "RM_Decision_and_Explanation_Comments__c",
+            "Cross_Sell_Opportunity_Score__c",
+            "Cross_Sell_Opportunity_Comments__c",
+            "Call_Closing_and_Next_Steps_Score__c",
+            "Call_Closing_and_Next_Steps_Comments__c",
         ]
 
     def get_records(self):
@@ -46,7 +78,7 @@ class AIServiceClass:
             DataFrame: A DataFrame containing the required records.
         """
         # query_str = f"""
-        #     SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c
+        #     SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c, Call_Purpose__c
         #     FROM Call_Log__c
         #     WHERE
         #         Last_Stage__c != 'Completed' AND
@@ -56,7 +88,7 @@ class AIServiceClass:
         #         ORDER BY CreatedDate LIMIT 5
         # """
         query_str = f"""
-            SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c
+            SELECT Id, Interaction_Id__c, Recording_Ids__c, Diarization_Speakers__c, Call_Purpose__c
             FROM Call_Log__c
             WHERE
                 Last_Stage__c NOT IN ('Completed', 'Diarized') AND
