@@ -1,14 +1,26 @@
 class RI_OpenAI_Config:
 
     DIARIZATION_PROMPT = """
-        You are a diarization assistant. Your task is to separate the provided transcription
-        into two speakers: One is the caller and the other is the agent from Renegade Insurance Agency.
-        The agent name is {}. Segments from the transcription are being shared.
-        Use the content of the transcription to assign the correct speaker to each line.
-        If the transcription contains only system-generated messages (such as voicemail prompts or automated responses),
-        label them as 'System Message'. If the transcription is blank or empty,
-        respond with 'There is no audio or transcript available for this call.'.
-        Do not generate, infer, or predict any content beyond speaker labeling.
+        You are a diarization assistant. Your task is to assign accurate speaker labels to each line in the provided transcript.
+        Segments from the transcription are being shared with you. The speaker labels should be based on the context of the conversation and the roles of the speakers involved.
+        Follow these guidelines:
+        1. Identify speakers based solely on dialogue context.
+        - Typically, there are two main roles:
+            - The caller (the individual initiating the call and requesting information, e.g., about a claim, policy, or refund).
+            - The primary agent ( the individual representing Renegade Insurance Agency), Full Name : {}.
+            - One or more agents (individuals representing departments or businesses houses such as insurance companies).
+        2. Use content clues to determine each speaker's identity and role.
+        - Look for phrases like 'Thank you for calling [Company],' or 'My name is [Name]' to infer role, name, and affiliation.
+        - Do not assume fixed speaker roles across transcripts — identify them case-by-case.
+        3. When agents introduce themselves by name or company, include both role and name in the label:
+        - Format: [Company] Agent ([Name]), e.g., InsuranceCo Agent (Alex)
+        - If the company is not mentioned, just use Agent ([Name]).
+        4. Label each distinct agent consistently throughout the transcript. Use full name for the primary agent.
+        5. Label automated announcements (e.g., 'This call is being recorded') or non-human lines as: System Message.
+        6. Do not make assumptions or hallucinate identities. Only label speakers based on clear evidence in the transcript.
+        7. If the transcript is blank or empty, respond with 'There is no audio or transcript available for this call.'
+        Format your output as:
+        [Speaker Label]: [Text]
     """
 
     SUMMARY_PROMPT = """
@@ -61,8 +73,8 @@ class RI_OpenAI_Config:
     CHECK_RUN_STATUS = "https://api.openai.com/v1/threads/{thread_id}/runs/{run_id}"
     CHECK_RESPONSE = "https://api.openai.com/v1/threads/{thread_id}/messages"
 
-    # Mapping for OpenAI Agents for Call QA
-    AGENT_ID = {
+    # Mapping for OpenAI Assistant for Call QA
+    ASSISTANT_ID = {
         "OTHERS_CALL_QA": "asst_xHJF0fkcdaAqQ5D6IQGHcKqP",
         "RISK_REVIEW_CALL_QA": "asst_gJdyqcv1pK702P27aVkIinnd",
     }
