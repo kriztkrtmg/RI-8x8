@@ -5,6 +5,7 @@ from util.config import logger
 from Config.ebe_config import RI_EightByEight_Config
 from Services.ebeTokenService import EBETokenServiceClass
 from Services.openAIService import OpenAIServiceClass
+from Services.openAIAgentService import OpenAIAgentService
 
 
 class EBEContentServiceClass:
@@ -70,6 +71,141 @@ class EBEContentServiceClass:
             self.s3_client.put_object(
                 Bucket=self.bucket_name, Key=file_key, Body=response.content
             )
+
+    def parse_call_qa_response(call_purpose, complete_diarization):
+        """
+        Parses the call quality assessment (QA) response for a given call purpose and complete diarization input.
+
+        This function interacts with the OpenAIAgentService to fetch the call assessment results
+        and then maps the structured response into a dictionary compatible with Salesforce field API names.
+
+        The function handles both general QA sections and purpose-specific QA sections. For example,
+        a "Risk Review Call" will map different assessment criteria than other types of calls.
+
+        Args:
+            call_purpose (str): The purpose of the call, which determines which additional assessment
+                                sections should be included (e.g., "Risk Review Call").
+            complete_diarization (str): The full diarization (transcription and speaker segmentation) of the call.
+
+        Returns:
+            dict: A dictionary where keys are Salesforce field API names and values are the corresponding
+                QA scores or comments extracted from the OpenAIAgentService response.
+
+        Example Output:
+            {
+                "Final_Score_5_Scale__c": 4,
+                "Greeting_and_Call_Opening__c": 3,
+                "Risk_Review_Coverage_Evaluation_Score__c": 5,
+                ...
+            }
+
+        Notes:
+            - If the `response` from the OpenAIAgentService is None or empty, an empty dictionary is returned.
+            - Scores and comments are grouped by general sections and conditional sections based on the call purpose.
+            - Special handling is done for `script_adherence_failures`, which are concatenated into a sentence.
+        """
+        call_qa_response = {}
+        response = OpenAIAgentService().get_call_assessment_response(
+            call_purpose, complete_diarization
+        )
+
+        if not response:
+            return call_qa_response
+
+        # Direct mappings
+        for key, sf_field in {
+            "final_score_5_scale": "Final_Score_5_Scale__c",
+            "final_score_100_scale": "Final_Score_100_Scale__c",
+            "action_plan": "Action_Plan__c",
+            "overall_comments": "Overall_Comments__c",
+        }.items():
+            call_qa_response[sf_field] = response.get(key)
+
+        scores = response.get("scores", {})
+
+        # General sections
+        for section, fields in {
+            "greeting_and_call_opening": {
+                "score": "Greeting_and_Call_Opening__c",
+                "comments": "Greeting_and_Call_Opening_Comments__c",
+            },
+            "verification_and_compliance": {
+                "score": "Verification_and_Compliance__c",
+                "comments": "Verification_and_Compliance_Comments__c",
+            },
+            "communication_quality": {
+                "score": "Communication_Quality__c",
+                "comments": "Communication_Quality_Comments__c",
+            },
+        }.items():
+            if section_data := scores.get(section):
+                call_qa_response[fields["score"]] = section_data.get("score")
+                call_qa_response[fields["comments"]] = section_data.get("comments")
+
+        if call_purpose == "Risk Review Call":
+            review_sections = {
+                "addressed_price_and_motivator": {
+                    "score": "Addressed_Price_and_Motivator_Score__c",
+                    "comments": "Addressed_Price_and_Motivator_Comments__c",
+                },
+                "risk_review_and_coverage_evaluation": {
+                    "score": "Risk_Review_Coverage_Evaluation_Score__c",
+                    "comments": "Risk_Review_Coverage_Evaluation_Comments__c",
+                },
+                "remarketing_decision_and_explanation": {
+                    "score": "RM_Decision_and_Explanation_Score__c",
+                    "comments": "RM_Decision_and_Explanation_Comments__c",
+                },
+                "cross_sell_opportunity": {
+                    "score": "Cross_Sell_Opportunity_Score__c",
+                    "comments": "Cross_Sell_Opportunity_Comments__c",
+                },
+                "call_closing_and_next_steps": {
+                    "score": "Call_Closing_and_Next_Steps_Score__c",
+                    "comments": "Call_Closing_and_Next_Steps_Comments__c",
+                },
+            }
+        else:
+            review_sections = {
+                "request_identification": {
+                    "score": "Request_Identification__c",
+                    "comments": "Request_Identification_Comments__c",
+                },
+                "empathy_and_engagement": {
+                    "score": "Empathy_and_Engagement__c",
+                    "comments": "Empathy_and_Engagement_Comments__c",
+                },
+                "adherence_to_policies": {
+                    "score": "Adherence_to_Policies__c",
+                    "comments": "Adherence_to_Policies_Comments__c",
+                    "script_adherence_failures": "Script_Adherence_Failures__c",
+                },
+                "call_outcome": {
+                    "score": "Call_Outcome__c",
+                    "comments": "Call_Outcome_Comments__c",
+                },
+                "additional_opportunities": {
+                    "score": "Additional_Opportunities__c",
+                    "comments": "Additional_Opportunities_Comments__c",
+                },
+            }
+
+        for section, fields in review_sections.items():
+            if section_data := scores.get(section):
+                for key, sf_field in fields.items():
+                    if key == "script_adherence_failures":
+                        call_qa_response[sf_field] = (
+                            ". ".join(
+                                s.strip().rstrip(".")
+                                for s in section_data.get(key)
+                                if s.strip()
+                            )
+                            + "."
+                        )
+                    else:
+                        call_qa_response[sf_field] = section_data.get(key)
+
+        return call_qa_response
 
     def store_diarization_text(self, folder_key, diarized_content):
         """Store the diarization text in the given folder of S3 bucket.
@@ -181,6 +317,11 @@ class EBEContentServiceClass:
         complete_diarization = f"``` {' '.join(cleaned_texts)} ```"
 
         if complete_diarization:
+            data.update(
+                self.get_call_quality_response(
+                    record["Call_Purpose__c"], complete_diarization
+                )
+            )
             data["Transcript_Link__c"] = self.store_diarization_text(
                 folder_key, complete_diarization
             )
