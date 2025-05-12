@@ -281,6 +281,37 @@ class EBEContentServiceClass:
             "Resolution__c": None,
             "Last_Stage__c": "Beginning",
             "Audio_File__c": f"{self.s3_url}/{self.bucket_name}/{interactionId}/{interactionId}.mp3",
+            "Final_Score_5_Scale__c": None,
+            "Final_Score_100_Scale__c": None,
+            "Action_Plan__c": None,
+            "Overall_Comments__c": None,
+            "Greeting_and_Call_Opening_Score__c": None,
+            "Greeting_and_Call_Opening_Comments__c": None,
+            "Verification_and_Compliance_Score__c": None,
+            "Verification_and_Compliance_Comments__c": None,
+            "Communication_Quality_Score__c": None,
+            "Communication_Quality_Comments__c": None,
+            "Request_Identification_Score__c": None,
+            "Request_Identification_Comments__c": None,
+            "Empathy_and_Engagement_Score__c": None,
+            "Empathy_and_Engagement_Comments__c": None,
+            "Adherence_to_Policies_Score__c": None,
+            "Adherence_to_Policies_Comments__c": None,
+            "Script_Adherence_Failures__c": None,
+            "Call_Outcome_Score__c": None,
+            "Call_Outcome_Comments__c": None,
+            "Additional_Opportunities_Score__c": None,
+            "Additional_Opportunities_Comments__c": None,
+            "Addressed_Price_and_Motivator_Score__c": None,
+            "Addressed_Price_and_Motivator_Comments__c": None,
+            "Risk_Review_Coverage_Evaluation_Score__c": None,
+            "Risk_Review_Coverage_Evaluation_Comments__c": None,
+            "RM_Decision_and_Explanation_Score__c": None,
+            "RM_Decision_and_Explanation_Comments__c": None,
+            "Cross_Sell_Opportunity_Score__c": None,
+            "Cross_Sell_Opportunity_Comments__c": None,
+            "Call_Closing_and_Next_Steps_Score__c": None,
+            "Call_Closing_and_Next_Steps_Comments__c": None,
         }
 
         # Recording_Ids__c and Diarization_Speakers__c have string values in csv format.
@@ -316,12 +347,15 @@ class EBEContentServiceClass:
         cleaned_texts = [text.strip("```") for text in diarization_texts]
         complete_diarization = f"``` {' '.join(cleaned_texts)} ```"
 
+        print(complete_diarization)
         if complete_diarization:
             data.update(
                 self.get_call_quality_response(
                     record["Call_Purpose__c"], complete_diarization
                 )
             )
+            print("complete_diarization: ", complete_diarization)
+            print("data:", data)
             data["Transcript_Link__c"] = self.store_diarization_text(
                 folder_key, complete_diarization
             )
