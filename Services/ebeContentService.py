@@ -347,15 +347,12 @@ class EBEContentServiceClass:
         cleaned_texts = [text.strip("```") for text in diarization_texts]
         complete_diarization = f"``` {' '.join(cleaned_texts)} ```"
 
-        print(complete_diarization)
         if complete_diarization:
             data.update(
                 self.get_call_quality_response(
                     record["Call_Purpose__c"], complete_diarization
                 )
             )
-            print("complete_diarization: ", complete_diarization)
-            print("data:", data)
             data["Transcript_Link__c"] = self.store_diarization_text(
                 folder_key, complete_diarization
             )
