@@ -126,15 +126,15 @@ class EBEContentServiceClass:
         # General sections
         for section, fields in {
             "greeting_and_call_opening": {
-                "score": "Greeting_and_Call_Opening__c",
+                "score": "Greeting_and_Call_Opening_Score__c",
                 "comments": "Greeting_and_Call_Opening_Comments__c",
             },
             "verification_and_compliance": {
-                "score": "Verification_and_Compliance__c",
+                "score": "Verification_and_Compliance_Score__c",
                 "comments": "Verification_and_Compliance_Comments__c",
             },
             "communication_quality": {
-                "score": "Communication_Quality__c",
+                "score": "Communication_Quality_Score__c",
                 "comments": "Communication_Quality_Comments__c",
             },
         }.items():
@@ -168,24 +168,24 @@ class EBEContentServiceClass:
         else:
             review_sections = {
                 "request_identification": {
-                    "score": "Request_Identification__c",
+                    "score": "Request_Identification_Score__c",
                     "comments": "Request_Identification_Comments__c",
                 },
                 "empathy_and_engagement": {
-                    "score": "Empathy_and_Engagement__c",
+                    "score": "Empathy_and_Engagement_Score__c",
                     "comments": "Empathy_and_Engagement_Comments__c",
                 },
                 "adherence_to_policies": {
-                    "score": "Adherence_to_Policies__c",
+                    "score": "Adherence_to_Policies_Score__c",
                     "comments": "Adherence_to_Policies_Comments__c",
                     "script_adherence_failures": "Script_Adherence_Failures__c",
                 },
                 "call_outcome": {
-                    "score": "Call_Outcome__c",
+                    "score": "Call_Outcome_Score__c",
                     "comments": "Call_Outcome_Comments__c",
                 },
                 "additional_opportunities": {
-                    "score": "Additional_Opportunities__c",
+                    "score": "Additional_Opportunities_Score__c",
                     "comments": "Additional_Opportunities_Comments__c",
                 },
             }
@@ -285,32 +285,32 @@ class EBEContentServiceClass:
             "Final_Score_100_Scale__c": None,
             "Action_Plan__c": None,
             "Overall_Comments__c": None,
-            "Greeting_and_Call_Opening_Score__c": None,
+            "Greeting_and_Call_Opening_Score__c": 0,
             "Greeting_and_Call_Opening_Comments__c": None,
-            "Verification_and_Compliance_Score__c": None,
+            "Verification_and_Compliance_Score__c": 0,
             "Verification_and_Compliance_Comments__c": None,
-            "Communication_Quality_Score__c": None,
+            "Communication_Quality_Score__c": 0,
             "Communication_Quality_Comments__c": None,
-            "Request_Identification_Score__c": None,
+            "Request_Identification_Score__c": 0,
             "Request_Identification_Comments__c": None,
-            "Empathy_and_Engagement_Score__c": None,
+            "Empathy_and_Engagement_Score__c": 0,
             "Empathy_and_Engagement_Comments__c": None,
-            "Adherence_to_Policies_Score__c": None,
+            "Adherence_to_Policies_Score__c": 0,
             "Adherence_to_Policies_Comments__c": None,
             "Script_Adherence_Failures__c": None,
-            "Call_Outcome_Score__c": None,
+            "Call_Outcome_Score__c": 0,
             "Call_Outcome_Comments__c": None,
-            "Additional_Opportunities_Score__c": None,
+            "Additional_Opportunities_Score__c": 0,
             "Additional_Opportunities_Comments__c": None,
-            "Addressed_Price_and_Motivator_Score__c": None,
+            "Addressed_Price_and_Motivator_Score__c": 0,
             "Addressed_Price_and_Motivator_Comments__c": None,
-            "Risk_Review_Coverage_Evaluation_Score__c": None,
+            "Risk_Review_Coverage_Evaluation_Score__c": 0,
             "Risk_Review_Coverage_Evaluation_Comments__c": None,
-            "RM_Decision_and_Explanation_Score__c": None,
+            "RM_Decision_and_Explanation_Score__c": 0,
             "RM_Decision_and_Explanation_Comments__c": None,
-            "Cross_Sell_Opportunity_Score__c": None,
+            "Cross_Sell_Opportunity_Score__c": 0,
             "Cross_Sell_Opportunity_Comments__c": None,
-            "Call_Closing_and_Next_Steps_Score__c": None,
+            "Call_Closing_and_Next_Steps_Score__c": 0,
             "Call_Closing_and_Next_Steps_Comments__c": None,
         }
 
