@@ -72,7 +72,7 @@ class EBEContentServiceClass:
                 Bucket=self.bucket_name, Key=file_key, Body=response.content
             )
 
-    def parse_call_qa_response(call_purpose, complete_diarization):
+    def parse_call_qa_response(self, call_purpose, complete_diarization):
         """
         Parses the call quality assessment (QA) response for a given call purpose and complete diarization input.
 
@@ -349,7 +349,7 @@ class EBEContentServiceClass:
 
         if complete_diarization:
             data.update(
-                self.get_call_quality_response(
+                self.parse_call_qa_response(
                     record["Call_Purpose__c"], complete_diarization
                 )
             )
