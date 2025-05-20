@@ -40,6 +40,7 @@ class AIServiceClass:
             "Final_Score_100_Scale__c",
             "Action_Plan__c",
             "Overall_Comments__c",
+            "Call_Status__c",
             "Greeting_and_Call_Opening_Score__c",
             "Greeting_and_Call_Opening_Comments__c",
             "Verification_and_Compliance_Score__c",

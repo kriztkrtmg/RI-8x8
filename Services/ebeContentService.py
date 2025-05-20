@@ -118,6 +118,7 @@ class EBEContentServiceClass:
             "final_score_100_scale": "Final_Score_100_Scale__c",
             "action_plan": "Action_Plan__c",
             "overall_comments": "Overall_Comments__c",
+            "outcome": "Call_Status__c"
         }.items():
             call_qa_response[sf_field] = response.get(key)
 
@@ -285,6 +286,7 @@ class EBEContentServiceClass:
             "Final_Score_100_Scale__c": None,
             "Action_Plan__c": None,
             "Overall_Comments__c": None,
+            "Call_Status__c": None,
             "Greeting_and_Call_Opening_Score__c": 0,
             "Greeting_and_Call_Opening_Comments__c": None,
             "Verification_and_Compliance_Score__c": 0,
