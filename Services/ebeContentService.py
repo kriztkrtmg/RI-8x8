@@ -1,4 +1,5 @@
 import os
+import re
 import boto3
 import httpx
 from util.config import logger
@@ -123,7 +124,28 @@ class EBEContentServiceClass:
             "emailBody": "Email_Body__c",
             "smsMessage": "SMS_Body__c",
         }.items():
-            call_qa_response[sf_field] = response.get(key)
+            if key == "emailBody":
+                # Special handling for email body to ensure the content is properly sanitized
+                content = response.get(key, "").strip()
+                # Step 1: Replace escaped characters like \\n, \\r, \\t with space
+                content = (
+                    content.replace("\\n", " ").replace("\\r", " ").replace("\\t", " ")
+                )
+
+                # Step 2: Remove ASCII control characters except for newlines/tabs if needed
+                content = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", content)
+
+                # Step 3: Replace <p> and </p> with <p class="email-text"> and </p>
+                content = re.sub(
+                    r"<p(?![^>]*class=)", r'<p class="email-text"', content
+                )
+
+                # Step 4: Normalize spaces
+                content = re.sub(r"\s{2,}", " ", content).strip()
+
+                call_qa_response[sf_field] = content
+            else:
+                call_qa_response[sf_field] = response.get(key)
 
         scores = response.get("scores", {})
 
