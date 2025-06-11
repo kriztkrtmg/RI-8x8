@@ -143,6 +143,9 @@ class EBEContentServiceClass:
                 # Step 4: Normalize spaces
                 content = re.sub(r"\s{2,}", " ", content).strip()
 
+                # Step 5: Add <br/> after every closing </p> tag
+                content = re.sub(r"</p>", r"</p><br/>", content)
+
                 call_qa_response[sf_field] = content
             else:
                 call_qa_response[sf_field] = response.get(key)
