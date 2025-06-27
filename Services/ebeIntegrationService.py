@@ -112,6 +112,7 @@ class EightByEightIntegration:
             # interaction_df.to_csv("Patched.csv", index=False)
 
             logger.info(f"Fetching recording objects of interaction details...")
+            interaction_df = interaction_df[interaction_df["Customer_Number__c"] != "9999999999"]
             interaction_df = asyncio.run(
                 self.get_recording_object_info_async(interaction_df)
             )
