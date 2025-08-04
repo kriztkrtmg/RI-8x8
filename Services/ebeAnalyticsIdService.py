@@ -27,6 +27,7 @@ class EBEAnalyticsIdService:
                 "title": RI_EightByEight_Config.INTERACTION_TITLE,
                 "type": RI_EightByEight_Config.INTERACTION_TYPE,
                 "metrics": RI_EightByEight_Config.INTERACTION_METRICS,
+                "searchQuery": RI_EightByEight_Config.INTERACTION_FILTER_QUERY,
                 "includeParticipants": True,
             },
             "Survey": {

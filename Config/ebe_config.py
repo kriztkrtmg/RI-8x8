@@ -47,6 +47,10 @@ class RI_EightByEight_Config:
         "wrapUpCodeText",
     ]
 
+    INTERACTION_FILTER_QUERY = [
+        {"field": "outcome", "operator": "not-in", "value": ["queued"]}
+    ]
+
     SURVEY_METRICS = ["interactionIds", "questionId", "answerDigit"]
 
     # Dictionary Mapping to Call_Log__c Object fields
