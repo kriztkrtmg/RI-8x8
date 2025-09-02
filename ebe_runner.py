@@ -47,14 +47,14 @@ if __name__ == "__main__":
     logger.info(f"Finish Time of Interaction & Survey : {finishDt}")
 
     if sync_process == "ebe":
-        logger.info(f"Processing Interaction & Survey details...")
+        logger.info(f"Processing Interaction & Survey details with both Contact Center and Work APIs...")
         integration = EightByEightIntegration(
             env=env,
             start_date=startDt,
             finish_date=finishDt,
             start_date_for_Survey=startDtForSurvey,
         )
-        integration.run()
+        integration.run(include_work_api=True)
         logger.info(f"Interaction & Survey process completed...")
 
     if sync_process == "openai":

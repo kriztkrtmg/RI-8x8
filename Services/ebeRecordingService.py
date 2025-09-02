@@ -18,6 +18,11 @@ class EBERecordingServiceClass:
             f"{RI_EightByEight_Config.RECORDING_OBJECT_CONTENT_ENDPOINT}"
             f"{RI_EightByEight_Config.VOICEMAIL_RECORDING_FILTER}"
         )
+        self.get_id_endpoint_work = (
+            f"{RI_EightByEight_Config.BASE_URL}/"
+            f"{RI_EightByEight_Config.RECORDING_OBJECT_CONTENT_ENDPOINT}"
+            f"{RI_EightByEight_Config.WORK_RECORDING_FILTER}"
+        )
         self.token_class = EBETokenServiceClass()
 
         self.file_dir = os.path.dirname(os.path.realpath(__file__))
@@ -46,15 +51,25 @@ class EBERecordingServiceClass:
         tags = content_list[0].get("tags", [])
         return any(tag["key"] == "isSplitInteraction" for tag in tags)
 
-    async def get_recording_object_info(self, interactionId, mediaType):
+    async def get_recording_object_info(
+        self, interactionId, mediaType, source="ContactCenter"
+    ):
         # If calls are forwarded, then we need to get recording metadata for each call legs.
         # These call legs have separate audio.
         # Later on we need to append all the diarized text into single text file.
         split_loops = ["A", "B", "C", "D", "E", "F"]
-        if mediaType == "Phone":
-            full_url = f"{self.get_id_endpoint_phone}{interactionId}"
-        elif mediaType == "VoiceMail":
-            full_url = f"{self.get_id_endpoint_voicemail}{interactionId}"
+
+        if source == "Work":
+            # Work API uses different recording filter
+            full_url = f"{self.get_id_endpoint_work}{interactionId}"
+        elif source == "ContactCenter":
+            # ContactCenter API checks mediaType for endpoint selection
+            if mediaType == "Phone":
+                full_url = f"{self.get_id_endpoint_phone}{interactionId}"
+            elif mediaType == "VoiceMail":
+                full_url = f"{self.get_id_endpoint_voicemail}{interactionId}"
+            else:
+                return None
         else:
             return None
 

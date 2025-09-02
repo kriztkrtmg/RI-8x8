@@ -22,5 +22,10 @@ token=
 username=
 password=
 
+[WORK-API]
+api_key=
+username=
+password=
+
 [OPENAI]
 api_key=

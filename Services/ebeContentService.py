@@ -373,7 +373,7 @@ class EBEContentServiceClass:
 
         diarization_texts = [text for text in diarization_texts if text is not None]
         if not diarization_texts:
-            print(f"No diarization text for {interactionId}, skipping upload.")
+            logger.info(f"No diarization text for {interactionId}, skipping upload.")
             data["Last_Stage__c"] = "Diarized"
             return data
 

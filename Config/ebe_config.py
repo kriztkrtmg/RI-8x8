@@ -4,6 +4,11 @@ class RI_EightByEight_Config:
     AUTH_ENDPOINT = "oauth/v2/token"
     ANALYTICS_ENDPOINT = "analytics/cc/v7/historical-metrics/detailed-reports"
 
+    # Work API Configuration
+    WORK_AUTH_ENDPOINT = "analytics/work/v1/oauth/token"
+    WORK_ANALYTICS_ENDPOINT = "analytics/work/v2/call-records"
+    WORK_PBX_ID = "renegadeinsurance"
+
     INTERACTION_TYPE = "detailed-reports-interaction-details"
     INTERACTION_TITLE = "Interaction Details"
 
@@ -17,6 +22,7 @@ class RI_EightByEight_Config:
     RECORDING_OBJECT_CONTENT_ENDPOINT = "storage/us-west/v3/objects"
     PHONE_RECORDING_FILTER = "?filter=type==callcenterrecording;callId=="
     VOICEMAIL_RECORDING_FILTER = "?filter=type==callcentervoicemail;callId=="
+    WORK_RECORDING_FILTER = "?filter=type==callrecording;callId=="
 
     TOKEN_VALIDATE_EXCEPTION = (
         "Token generation failed: Missing access_token or expires_in."
@@ -49,6 +55,23 @@ class RI_EightByEight_Config:
 
     INTERACTION_FILTER_QUERY = [
         {"field": "outcome", "operator": "not-in", "value": ["queued"]}
+    ]
+
+    # Work API Metrics
+    WORK_INTERACTION_METRICS = [
+        "callId",
+        "startTime",
+        "disconnectedTime",
+        "talkTime",
+        "caller",
+        "callee",
+        "callerName",
+        "calleeName",
+        "direction",
+        "answered",
+        "abandoned",
+        "missed",
+        "sipCallId"
     ]
 
     SURVEY_METRICS = ["interactionIds", "questionId", "answerDigit"]
@@ -85,6 +108,29 @@ class RI_EightByEight_Config:
         "policyId": "Policy__c",
         "taskId": "Task_Id__c",
         "callPurpose": "Call_Purpose__c"
+    }
+
+    # Work API Field Mapping
+    WORK_KEY_MAPPING = {
+        # Direct mappings from Work API
+        "callId": "Interaction_Id__c",
+        "startTime": "Interaction_Creation_Time__c",
+        "disconnectedTime": "Interaction_Finished_Time__c",
+        "direction": "Direction__c",
+        "sipCallId": "SIP_Call_Id__c",
+        # Processed fields
+        "channelId": "Channel_Id__c",
+        "channelName": "Channel_Name__c",
+        "outcome": "Outcome__c",
+        "source": "Source__c",
+        "mediaType": "Media_Type__c",
+        "agentNames": "Agent_Names__c",
+        "customerName": "Customer_Name__c",
+        "customerNumber": "Customer_Number__c",
+        "duration": "Duration__c",
+        "durationInSeconds": "Duration_In_Seconds__c",
+        "callRecordingLink": "Call_Recording_Link__c",
+        "diarizationSpeakers": "Diarization_Speakers__c"
     }
 
     # List of Survey Search Query

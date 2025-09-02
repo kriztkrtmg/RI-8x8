@@ -114,7 +114,7 @@ class EBEInteractionServiceClass:
                 return dt_final
                 # return datetime.strptime(date_time_str_hm, '%Y-%m-%d %H:%M:%S') + timedelta(hours=5)
             except Exception as fallback_exception:
-                print(f"Error parsing datetime: {fallback_exception}")
+                logger.warning(f"Error parsing datetime: {fallback_exception}")
                 raise ValueError("Invalid date-time format") from fallback_exception
 
     def get_external_transaction_data(self, value: str) -> dict:
