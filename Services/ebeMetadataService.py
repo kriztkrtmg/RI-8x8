@@ -60,7 +60,7 @@ class EBEMetadataServiceClass:
             "transactionId",
             "wrapUpCodeText",
         ]
-        integer_cols = ["results", "durationInSeconds"]
+        integer_cols = ["durationInSeconds"]
         datetime_cols = ["creationTime", "finishedTime"]
 
         df_cols = mergedRecords.columns
@@ -112,6 +112,83 @@ class EBEMetadataServiceClass:
         )
         return filtered_df
 
+    def transformWorkDetails(self, mergedRecords):
+        """
+        Transform Work API details using Work-specific field mappings
+        """
+        string_cols = [
+            "channelId",  # Mapped to Channel_Id__c
+            "channelName",  # Mapped to Channel_Name__c
+            "customerName",  # Mapped to Customer_Name__c
+            "customerNumber",  # Mapped to Customer_Number__c
+            "direction",  # Mapped to Direction__c
+            "outcome",  # Mapped to Outcome__c
+            "source",  # Mapped to Source__c
+            "mediaType",  # Mapped to Media_Type__c
+            "agentNames",  # Mapped to Agent_Names__c
+            "duration",  # Mapped to Duration__c
+            "sipCallId",  # Mapped to SIP_Call_Id__c
+            "callRecordingLink",  # Mapped to Call_Recording_Link__c
+        ]
+        integer_cols = ["durationInSeconds"]
+        datetime_cols = ["startTime", "disconnectedTime"]
+
+        df_cols = mergedRecords.columns
+        existing_str_columns = [col for col in string_cols if col in df_cols]
+        mergedRecords[existing_str_columns] = mergedRecords[
+            existing_str_columns
+        ].astype(str)
+        mergedRecords[existing_str_columns] = mergedRecords[
+            existing_str_columns
+        ].replace("nan", None)
+
+        existing_integer_columns = [col for col in integer_cols if col in df_cols]
+        mergedRecords[existing_integer_columns] = (
+            mergedRecords[existing_integer_columns].fillna(0).astype(int)
+        )
+        mergedRecords[existing_integer_columns] = mergedRecords[
+            existing_integer_columns
+        ].replace(0, None)
+
+        existing_datetime_columns = [col for col in datetime_cols if col in df_cols]
+        mergedRecords[existing_datetime_columns] = mergedRecords[
+            existing_datetime_columns
+        ].apply(pd.to_datetime, errors="coerce")
+        mergedRecords[existing_datetime_columns] = mergedRecords[
+            existing_datetime_columns
+        ].apply(lambda x: x.dt.strftime("%Y-%m-%dT%H:%M:%S"))
+
+        # Add this missing direction mapping for Work API
+        direction_map = {
+            "Incoming": "In Bound",
+            "Outgoing": "Out Bound",
+            "Internal": "Internal",
+        }
+        if "direction" in mergedRecords.columns:
+            mergedRecords["direction"] = mergedRecords["direction"].map(direction_map)
+
+        if "customerNumber" in mergedRecords.columns:
+            mergedRecords["customerNumber"] = mergedRecords["customerNumber"].apply(
+                self.processCustomerNumber
+            )
+
+        mergedRecords.replace(
+            to_replace=[None, "nan", "None", "null", "N/A", "NA"],
+            value=pd.NA,
+            inplace=True,
+        )
+
+        # Map needed columns using Work API mapping
+        required_keys = [
+            col
+            for col in df_cols
+            if col in RI_EightByEight_Config.WORK_KEY_MAPPING.keys()
+        ]
+        filtered_df = mergedRecords[required_keys].rename(
+            columns=RI_EightByEight_Config.WORK_KEY_MAPPING
+        )
+        return filtered_df
+
     def appendAccountContact(self, record_df):
         phone_numbers = tuple(record_df["Customer_Number__c"].dropna().unique())
         phone_numbers_str = ",".join([f"'{phone}'" for phone in phone_numbers])
@@ -138,12 +215,14 @@ class EBEMetadataServiceClass:
             {k: v for k, v in record.items() if not pd.isna(v)}
             for record in record_df.to_dict(orient="records")
         ]
-        print(f"Number of Call_Logs__c records to insert : {len(list_of_records)}")
+        logger.info(
+            f"Number of Call_Logs__c records to insert : {len(list_of_records)}"
+        )
         created_ids = []
         error_msgs = []
         for i in range(0, len(list_of_records), BATCH_SIZE):
             batch_records = list_of_records[i : i + BATCH_SIZE]
-            print(
+            logger.info(
                 f"Processing Batch {i//BATCH_SIZE + 1} - Records {i+1} to {min(i+BATCH_SIZE, len(list_of_records))}"
             )
             response = self.sf_conn.bulk.Call_Log__c.insert(batch_records)
@@ -159,7 +238,7 @@ class EBEMetadataServiceClass:
 
         record_df["Call_Id"] = created_ids
         record_df["Insert_Error_Message"] = error_msgs
-        print(
+        logger.info(
             f"Total Call_Logs__c records inserted : {len(record_df['Call_Id'].dropna().unique())}"
         )
         return record_df
@@ -170,12 +249,14 @@ class EBEMetadataServiceClass:
             {k: v for k, v in record.items() if not pd.isna(v)}
             for record in record_df.to_dict(orient="records")
         ]
-        print(f"Number of Call_Logs__c records to update : {len(list_of_records)}")
+        logger.info(
+            f"Number of Call_Logs__c records to update : {len(list_of_records)}"
+        )
         updated_ids = []
         error_msgs = []
         for i in range(0, len(list_of_records), BATCH_SIZE):
             batch_records = list_of_records[i : i + BATCH_SIZE]
-            print(
+            logger.info(
                 f"Processing Batch {i//BATCH_SIZE + 1} - Records {i+1} to {min(i+BATCH_SIZE, len(list_of_records))}"
             )
             response = self.sf_conn.bulk.Call_Log__c.update(batch_records)
@@ -188,7 +269,7 @@ class EBEMetadataServiceClass:
                         updated_ids.append(None)
                         error_msgs.append(item.get("errors"))
 
-        print(f"Total Call_Logs__c records updated : {len(updated_ids)}")
+        logger.info(f"Total Call_Logs__c records updated : {len(updated_ids)}")
         return record_df
 
     def attach_survey(self, survey_df):
@@ -212,11 +293,14 @@ class EBEMetadataServiceClass:
         merged_df = merged_df.drop(columns=["Interaction_Id__c"])
         return merged_df
 
-    def get_metadata(self, details, metaType):
+    def get_metadata(self, details, metaType, source="ContactCenter"):
         details_df = pd.DataFrame(details)
         if metaType == "Interaction":
-            logger.info(f"Transforming Interaction Details...")
-            transformed_records = self.transformDetails(details_df)
+            logger.info(f"Transforming {source} Interaction Details...")
+            if source == "Work":
+                transformed_records = self.transformWorkDetails(details_df)
+            else:
+                transformed_records = self.transformDetails(details_df)
             return transformed_records
         if metaType == "Survey":
             logger.info(f"Transforming Survey Details...")

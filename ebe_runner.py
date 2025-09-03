@@ -36,9 +36,6 @@ else:
     )
 
 startDtForSurvey = startDt - timedelta(days=1)
-startDtForSurvey = startDtForSurvey.strftime("%Y-%m-%dT%H:%M:%S.000Z")
-startDt = startDt.strftime("%Y-%m-%dT%H:%M:%S.000Z")
-finishDt = finishDt.strftime("%Y-%m-%dT%H:%M:%S.999Z")
 
 if __name__ == "__main__":
 
