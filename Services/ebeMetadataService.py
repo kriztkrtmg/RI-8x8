@@ -130,7 +130,7 @@ class EBEMetadataServiceClass:
             "sipCallId",  # Mapped to SIP_Call_Id__c
             "callRecordingLink",  # Mapped to Call_Recording_Link__c
         ]
-        integer_cols = ["durationInSeconds"]
+        integer_cols = ["results", "durationInSeconds"]
         datetime_cols = ["startTime", "disconnectedTime"]
 
         df_cols = mergedRecords.columns
