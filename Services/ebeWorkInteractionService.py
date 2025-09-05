@@ -1,4 +1,5 @@
 import requests
+import pandas as pd
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from Config.ebe_config import RI_EightByEight_Config
@@ -71,20 +72,20 @@ class EBEWorkInteractionServiceClass:
             record["channelId"] = record.get("callee", "")
             record["channelName"] = record.get("calleeName", "")
             record["customerName"] = record.get("callerName", "")
-            record["customerNumber"] = record.get("caller", "")
+            record["customerNumber"] = record.get("caller", "")[:10]
         elif direction == "outgoing" or direction == "internal":
             record["agentNames"] = record.get("callerName", "")
             record["channelId"] = record.get("caller", "")
             record["channelName"] = record.get("callerName", "")
             record["customerName"] = record.get("calleeName", "")
-            record["customerNumber"] = record.get("callee", "")
+            record["customerNumber"] = record.get("callee", "")[:10]
         else:
             # Default to incoming logic if direction is unclear
             record["agentNames"] = record.get("calleeName", "")
             record["channelId"] = record.get("callee", "")
             record["channelName"] = record.get("calleeName", "")
             record["customerName"] = record.get("callerName", "")
-            record["customerNumber"] = record.get("caller", "")
+            record["customerNumber"] = record.get("caller", "")[:10]
 
     def process_outcome(self, record):
         """
@@ -135,6 +136,24 @@ class EBEWorkInteractionServiceClass:
             logger.warning(f"Error parsing datetime {value}: {e}")
             return None
 
+    def filter_record_data_list(self, record_data_list):
+        """
+        Filter out records that are already present in Call_Log__c object.
+        Similar to Contact Center implementation but uses callId field for Work API.
+        """
+        new_record_df = pd.DataFrame(record_data_list)
+        query_str = "SELECT Id, Interaction_Id__c from Call_Log__c"
+        query_response = self.sf_conn.query_all(query_str)
+        if query_response["totalSize"] != 0:
+            existing_record_df = pd.DataFrame(query_response["records"]).drop(
+                columns=["attributes"]
+            )
+            # For Work API, we use callId as the interaction identifier
+            new_record_df = new_record_df[
+                ~new_record_df["callId"].isin(existing_record_df["Interaction_Id__c"])
+            ]
+        return new_record_df.to_dict("records")
+
     def process_work_interaction_details(self, response_data):
         """
         Process Work API interaction details
@@ -184,6 +203,10 @@ class EBEWorkInteractionServiceClass:
 
             record_data_list.append(record)
 
+        # Filter out records that are already present in Call_Log__c object
+        if record_data_list:
+            filtered_record_data_list = self.filter_record_data_list(record_data_list)
+            return filtered_record_data_list
         return record_data_list
 
     def get_work_interaction_details(self, endpoint):
