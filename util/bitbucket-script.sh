@@ -24,4 +24,8 @@ run_script() {
     echo "password = ${EBE_PWD}" >> ebesync/Config/creds_config.ini
     echo "[OPENAI]" >> ebesync/Config/creds_config.ini
     echo "api_key = ${OPENAI_API_KEY}" >> ebesync/Config/creds_config.ini
+    echo "[WORK-API]" >> ebesync/Config/creds_config.ini
+    echo "api_key = ${WORK_API_KEY}" >> ebesync/Config/creds_config.ini
+    echo "username = ${WORK_API_USERNAME}" >> ebesync/Config/creds_config.ini
+    echo "password = ${WORK_API_PASSWORD}" >> ebesync/Config/creds_config.ini
 }
