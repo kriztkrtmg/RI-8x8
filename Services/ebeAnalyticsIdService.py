@@ -22,13 +22,18 @@ class EBEAnalyticsIdService:
         Returns:
             dict: request json
         """
+
         # Convert datetime objects to ISO format strings for JSON serialization
-        def format_date(date_obj):
-            if hasattr(date_obj, 'strftime'):
+        def format_date(date_obj, is_start_date=True):
+            if hasattr(date_obj, "strftime"):
                 # Use ISO 8601 format with Z suffix as used in the main runner
-                return date_obj.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+                return (
+                    date_obj.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+                    if is_start_date
+                    else date_obj.strftime("%Y-%m-%dT%H:%M:%S.999Z")
+                )
             return str(date_obj)
-        
+
         config_map = {
             "Interaction": {
                 "title": RI_EightByEight_Config.INTERACTION_TITLE,
@@ -45,7 +50,10 @@ class EBEAnalyticsIdService:
             },
         }
         request_body_map = {
-            "dateRange": {"start": format_date(startingDt), "end": format_date(self.finishDt)},
+            "dateRange": {
+                "start": format_date(startingDt, True),
+                "end": format_date(self.finishDt, False),
+            },
             "timezone": RI_EightByEight_Config.TIME_ZONE,
         }
 

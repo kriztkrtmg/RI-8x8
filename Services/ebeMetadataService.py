@@ -60,7 +60,7 @@ class EBEMetadataServiceClass:
             "transactionId",
             "wrapUpCodeText",
         ]
-        integer_cols = ["durationInSeconds"]
+        integer_cols = ["results", "durationInSeconds"]
         datetime_cols = ["creationTime", "finishedTime"]
 
         df_cols = mergedRecords.columns

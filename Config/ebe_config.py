@@ -71,7 +71,7 @@ class RI_EightByEight_Config:
         "answered",
         "abandoned",
         "missed",
-        "sipCallId"
+        "sipCallId",
     ]
 
     SURVEY_METRICS = ["interactionIds", "questionId", "answerDigit"]
@@ -107,7 +107,7 @@ class RI_EightByEight_Config:
         "accountId": "Account__c",
         "policyId": "Policy__c",
         "taskId": "Task_Id__c",
-        "callPurpose": "Call_Purpose__c"
+        "callPurpose": "Call_Purpose__c",
     }
 
     # Work API Field Mapping
@@ -130,7 +130,7 @@ class RI_EightByEight_Config:
         "duration": "Duration__c",
         "durationInSeconds": "Duration_In_Seconds__c",
         "callRecordingLink": "Call_Recording_Link__c",
-        "diarizationSpeakers": "Diarization_Speakers__c"
+        "diarizationSpeakers": "Diarization_Speakers__c",
     }
 
     # List of Survey Search Query

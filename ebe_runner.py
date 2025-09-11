@@ -44,7 +44,9 @@ if __name__ == "__main__":
     logger.info(f"Finish Time of Interaction & Survey : {finishDt}")
 
     if sync_process == "ebe":
-        logger.info(f"Processing Interaction & Survey details with both Contact Center and Work APIs...")
+        logger.info(
+            f"Processing Interaction & Survey details with both Contact Center and Work APIs..."
+        )
         integration = EightByEightIntegration(
             env=env,
             start_date=startDt,
