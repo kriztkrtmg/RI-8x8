@@ -72,20 +72,20 @@ class EBEWorkInteractionServiceClass:
             record["channelId"] = record.get("callee", "")
             record["channelName"] = record.get("calleeName", "")
             record["customerName"] = record.get("callerName", "")
-            record["customerNumber"] = record.get("caller", "")[:10]
+            record["customerNumber"] = record.get("caller", "")[-10:]
         elif direction == "outgoing" or direction == "internal":
             record["agentNames"] = record.get("callerName", "")
             record["channelId"] = record.get("caller", "")
             record["channelName"] = record.get("callerName", "")
             record["customerName"] = record.get("calleeName", "")
-            record["customerNumber"] = record.get("callee", "")[:10]
+            record["customerNumber"] = record.get("callee", "")[-10:]
         else:
             # Default to incoming logic if direction is unclear
             record["agentNames"] = record.get("calleeName", "")
             record["channelId"] = record.get("callee", "")
             record["channelName"] = record.get("calleeName", "")
             record["customerName"] = record.get("callerName", "")
-            record["customerNumber"] = record.get("caller", "")[:10]
+            record["customerNumber"] = record.get("caller", "")[-10:]
 
     def process_outcome(self, record):
         """

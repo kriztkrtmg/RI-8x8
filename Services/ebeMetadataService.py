@@ -29,7 +29,7 @@ class EBEMetadataServiceClass:
             numberStr = numberStr[1:]
 
         # Ensure the result is 10 digits and valid
-        if len(numberStr) == 10 and re.match("^\\d+$", numberStr):
+        if (len(numberStr) == 10 or len(numberStr) == 4) and re.match("^\\d+$", numberStr): # 4 digit for Internal Call Extension Lines
             return numberStr
         else:
             return None  # Invalid number
