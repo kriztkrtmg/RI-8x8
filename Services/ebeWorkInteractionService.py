@@ -104,14 +104,8 @@ class EBEWorkInteractionServiceClass:
         """
         Calculate missing fields to match Contact Center data structure
         """
-        # Call_Recording_Link__c - Construct from callId
-        call_id = record.get("callId")
-        if call_id:
-            record["callRecordingLink"] = (
-                f"https://api.8x8.com/storage/us-west/v3/objects?filter=type==callrecording;callId=={call_id}"
-            )
-        else:
-            record["callRecordingLink"] = ""
+        # Call_Recording_Link__c - Set to empty string
+        record["callRecordingLink"] = ""
 
     def parse_value_to_datetime(self, value):
         """
@@ -131,6 +125,10 @@ class EBEWorkInteractionServiceClass:
             dt_final = dt_final.replace(
                 tzinfo=ZoneInfo(RI_EightByEight_Config.TIME_ZONE)
             )
+            # Convert to UTC for consistency with Contact Center data
+            dt_final = dt_final.astimezone(ZoneInfo("UTC"))
+            # Remove timezone info for consistency
+            dt_final = dt_final.replace(tzinfo=None)
             return dt_final
         except Exception as e:
             logger.warning(f"Error parsing datetime {value}: {e}")
@@ -167,6 +165,14 @@ class EBEWorkInteractionServiceClass:
             for field in RI_EightByEight_Config.WORK_INTERACTION_METRICS:
                 if field in interaction:
                     record[field] = interaction[field]
+
+            # Filter out records where direction is outbound and SIP ID doesn't contain '@'
+            direction = str(record.get("direction", "")).lower()
+            sip_call_id = str(record.get("sipCallId", ""))
+            
+            if direction == "outgoing" and "@" not in sip_call_id:
+                logger.info(f"Skipping outbound record with SIP ID '{sip_call_id}' (no @ symbol)")
+                continue
 
             # Process direction-dependent fields
             self.process_direction_dependent_fields(record)
