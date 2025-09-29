@@ -70,10 +70,44 @@ definitions:
                       FUNCTION_STATUS=$(cat response.json | jq -r '.statusCode // 200')
 
                       if [ "$STATUS_CODE" != "200" ] || [ "$FUNCTION_STATUS" != "200" ]; then
-                        echo "❌ EBE OpenAI Prod process failed"
+                        echo "❌ 8x8 process failed"
                         exit 1
                       fi
-                      echo "✅ EBE OpenAI Prod process completed"
+                      echo "✅ 8x8 process completed"
+        
+        - step: &Run-OpenAI-Lambda
+              name: Run EBE Sync Task (Lambda)
+              image: atlassian/pipelines-awscli
+              script:
+                  - export AWS_ACCESS_KEY_ID=$PROD_RI_AWS_ACCESS_KEY_ID
+                  - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
+                  - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
+                  - if [ "$BITBUCKET_BRANCH" = "feature/ECS-TO-LAMBDA" ]; then
+                    export ENV_VALUE="prod";
+                    else
+                    export ENV_VALUE="dev";
+                    fi
+                  - echo "Branch:" $BITBUCKET_BRANCH
+                  - echo "Environment:" $ENV_VALUE
+                  - |
+                    PAYLOAD="{\"process\": \"openai\", \"environment\": \"$ENV_VALUE\"}"
+                    echo "Payload: $PAYLOAD"
+
+                    RESPONSE=$(aws lambda invoke \
+                      --function-name $SYNC_LAMBDA_FUNCTION \
+                      --payload "$PAYLOAD" \
+                      response.json)
+
+                      echo "Lambda Response: $RESPONSE"
+
+                      STATUS_CODE=$(echo $RESPONSE | jq -r '.StatusCode')
+                      FUNCTION_STATUS=$(cat response.json | jq -r '.statusCode // 200')
+
+                      if [ "$STATUS_CODE" != "200" ] || [ "$FUNCTION_STATUS" != "200" ]; then
+                        echo "❌ OpenAI process failed"
+                        exit 1
+                      fi
+                      echo "✅ OpenAI process completed"
 
         - step: &Run-OPENAI-ECS-Task
               name: Run OpenAI Task
@@ -209,6 +243,7 @@ pipelines:
             # - step: *Build-EBE-Docker-Dev
             # - step: *Build-Lambda-Docker
             - step: *Run-EBE-Lambda
+            - step: *Run-OpenAI-Lambda
             # - step: *Build-OpenAI-Docker-Dev
 
         schedule-run:
