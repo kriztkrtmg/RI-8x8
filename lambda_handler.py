@@ -8,7 +8,6 @@ import sys
 if os.environ.get('AWS_LAMBDA_FUNCTION_NAME'):
     # Running in Lambda - use /tmp directory
     os.environ['TEMP_DOWNLOAD_DIR'] = '/tmp'
-    os.makedirs('/tmp', exist_ok=True)
 else:
     # Running locally - use current directory
     os.environ['TEMP_DOWNLOAD_DIR'] = './temp'

@@ -245,7 +245,7 @@ pipelines:
 
         dev-image-build-and-deploy:
             # - step: *Build-EBE-Docker-Dev
-            # - step: *Build-Lambda-Docker
+            - step: *Build-Lambda-Docker
             - step: *Invoke-EBE-Lambda
             - step: *Invoke-OpenAI-Lambda
             # - step: *Build-OpenAI-Docker-Dev
