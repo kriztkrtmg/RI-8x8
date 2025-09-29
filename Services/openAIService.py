@@ -19,7 +19,12 @@ class OpenAIServiceClass:
             self.root_dir, "Config", "creds_config.ini"
         )
         # Use writable temp directory (Lambda-compatible)
-        temp_dir = os.environ.get('TEMP_DOWNLOAD_DIR', os.path.join(self.root_dir, "util"))
+        if os.environ.get('AWS_LAMBDA_FUNCTION_NAME'):
+            # Running in Lambda - use /tmp directory
+            temp_dir = '/tmp'
+        else:
+            # Running locally - use util directory
+            temp_dir = os.path.join(self.root_dir, "util")
         self.temp_file_path = os.path.join(temp_dir, "temp_audio.mp3")
 
         CONFIG = ConfigParser()

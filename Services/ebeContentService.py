@@ -286,7 +286,12 @@ class EBEContentServiceClass:
             # So, for now we are temporarily storing the file and remove it once it is transcribed.
             if diarization_needed:
                 # Use writable temp directory (Lambda-compatible)
-                temp_dir = os.environ.get('TEMP_DOWNLOAD_DIR', os.path.join(self.root_dir, "util"))
+                if os.environ.get('AWS_LAMBDA_FUNCTION_NAME'):
+                    # Running in Lambda - use /tmp directory
+                    temp_dir = '/tmp'
+                else:
+                    # Running locally - use util directory
+                    temp_dir = os.path.join(self.root_dir, "util")
                 temp_file_path = os.path.join(temp_dir, filename)
                 with open(temp_file_path, "wb") as file:
                     file.write(response.content)
