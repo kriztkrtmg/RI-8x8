@@ -41,6 +41,42 @@ definitions:
                         sleep 10
                       done
 
+        - step: &Run-EBE-Lambda
+              name: Run EBE Sync Task (Lambda)
+              image: atlassian/pipelines-awscli
+              script:
+                  - export AWS_ACCESS_KEY_ID=$PROD_RI_AWS_ACCESS_KEY_ID
+                  - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
+                  - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
+                  - if [ "$BITBUCKET_BRANCH" = "master" ]; then
+                    export ENV_VALUE="prod";
+                    else
+                    export ENV_VALUE="dev";
+                    fi
+                  - echo "Branch: $BITBUCKET_BRANCH"
+                  - echo "Environment: $ENV_VALUE"
+                  - |
+                    PAYLOAD="{\"process\": \"ebe\", \"environment\": \"$ENV_VALUE\"}"
+                    echo "Payload: $PAYLOAD"
+
+                    RESPONSE=$(aws lambda invoke \
+                      --function-name $SYNC_LAMBDA_FUNCTION \
+                      --payload "$PAYLOAD" \
+                      --cli-binary-format raw-in-base64-out \
+                      response.json)
+
+                      echo "Lambda Response: $RESPONSE"
+                      cat response.json
+
+                      STATUS_CODE=$(echo $RESPONSE | jq -r '.StatusCode')
+                      FUNCTION_STATUS=$(cat response.json | jq -r '.statusCode // 200')
+
+                      if [ "$STATUS_CODE" != "200" ] || [ "$FUNCTION_STATUS" != "200" ]; then
+                        echo "❌ EBE OpenAI Prod process failed"
+                        exit 1
+                      fi
+                      echo "✅ EBE OpenAI Prod process completed"
+
         - step: &Run-OPENAI-ECS-Task
               name: Run OpenAI Task
               image: atlassian/pipelines-awscli
@@ -174,6 +210,7 @@ pipelines:
         dev-image-build-and-deploy:
             # - step: *Build-EBE-Docker-Dev
             - step: *Build-Lambda-Docker
+            - step: *Run-EBE-Lambda
             # - step: *Build-OpenAI-Docker-Dev
 
         schedule-run:
