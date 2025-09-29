@@ -289,10 +289,13 @@ class EBEContentServiceClass:
                 if os.environ.get('AWS_LAMBDA_FUNCTION_NAME'):
                     # Running in Lambda - use /tmp directory
                     temp_dir = '/tmp'
+                    logger.info(f"Lambda detected - using temp directory: {temp_dir}")
                 else:
                     # Running locally - use util directory
                     temp_dir = os.path.join(self.root_dir, "util")
+                    logger.info(f"Local execution - using temp directory: {temp_dir}")
                 temp_file_path = os.path.join(temp_dir, filename)
+                logger.info(f"Full temp file path: {temp_file_path}")
                 with open(temp_file_path, "wb") as file:
                     file.write(response.content)
                 return self.open_ai_class.get_diarization(temp_file_path, agent_name)
