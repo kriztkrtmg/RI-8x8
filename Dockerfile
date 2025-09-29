@@ -31,9 +31,7 @@ COPY util/config.py ${LAMBDA_TASK_ROOT}/util/
 
 COPY lambda_handler.py ${LAMBDA_TASK_ROOT}/
 
-# Set environment variables
-ARG ENV_ARG
-ENV ENV_ARG=${ENV_ARG}
+# No build args needed - everything comes from Lambda events
 
 # Set the Lambda handler
 CMD ["lambda_handler.lambda_handler"]
