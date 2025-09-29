@@ -12,7 +12,7 @@ definitions:
                   - export AWS_ACCESS_KEY_ID=$PROD_RI_AWS_ACCESS_KEY_ID
                   - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
                   - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
-                  - if [ "$BITBUCKET_BRANCH" = "feature/ECS-TO-LAMBDA" ]; then
+                  - if [ "$BITBUCKET_BRANCH" = "master" ]; then
                     export ENV_VALUE="prod";
                     else
                     export ENV_VALUE="dev";
@@ -48,7 +48,7 @@ definitions:
                   - export AWS_ACCESS_KEY_ID=$PROD_RI_AWS_ACCESS_KEY_ID
                   - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
                   - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
-                  - if [ "$BITBUCKET_BRANCH" = "feature/ECS-TO-LAMBDA" ]; then
+                  - if [ "$BITBUCKET_BRANCH" = "master" ]; then
                     export ENV_VALUE="prod";
                     else
                     export ENV_VALUE="dev";
@@ -246,33 +246,27 @@ definitions:
         #                 TAGS: ebe-openai-image-prod
 
 pipelines:
-    # branches:
-    #     develop:
-    #         - step: *Build-EBE-Docker-Dev
-    #         - step: *Run-EBE-ECS-Task
-    #         - step: *Build-OpenAI-Docker-Dev
-    #         - step: *Run-OPENAI-ECS-Task
+    branches:
+        # develop:
+        #     - step: *Build-EBE-Docker-Dev
+        #     - step: *Run-EBE-ECS-Task
+        #     - step: *Build-OpenAI-Docker-Dev
+        #     - step: *Run-OPENAI-ECS-Task
 
-    #     master:
-    #         - step: *Build-EBE-Docker-Prod
-    #         - step: *Run-EBE-ECS-Task
-    #         - step: *Build-OpenAI-Docker-Prod
-    #         - step: *Run-OPENAI-ECS-Task
-
-    custom:
-        # prod-image-build-and-deploy:
-        #     - step: *Build-EBE-Docker-Prod
-        #     - step: *Build-OpenAI-Docker-Prod
-
-        dev-image-build-and-deploy:
+        master:
             - step: *Build-Lambda-Docker
             - step: *Update-Lambda-Function
             - step: *Invoke-EBE-Lambda
             - step: *Invoke-OpenAI-Lambda
 
-        # schedule-run:
-        #     - step: *Run-EBE-ECS-Task
-        #     - step: *Run-OPENAI-ECS-Task
+    custom:
+        docker-build-and-update-lambda:
+            - step: *Build-Lambda-Docker
+            - step: *Update-Lambda-Function
 
-        # schedule-ebe-only:
-        #     - step: *Run-EBE-ECS-Task
+        schedule-run:
+            - step: *Invoke-EBE-Lambda
+            - step: *Invoke-OpenAI-Lambda
+
+        schedule-ebe-only:
+            - step: *Invoke-EBE-Lambda
