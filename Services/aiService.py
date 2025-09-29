@@ -125,7 +125,7 @@ class AIServiceClass:
 
     def process_with_delay(self, row):
         result = self.content_class.process_recording_content(row)
-        time.sleep(5)
+        time.sleep(10)
         return result
 
     def run(self):

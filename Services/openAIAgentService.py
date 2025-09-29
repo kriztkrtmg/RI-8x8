@@ -179,7 +179,7 @@ class OpenAIAgentService:
         except Exception as e:
             raise SGException("Failed to check run status", "CHECK_STATUS", error=e)
 
-    def wait_for_completion(self, thread_id, run_id, timeout=120, interval=5):
+    def wait_for_completion(self, thread_id, run_id, timeout=60, interval=5):
         """
         Wait for an assistant run to complete.
 
