@@ -32,9 +32,7 @@ COPY util/config.py ${LAMBDA_TASK_ROOT}/util/
 COPY lambda_handler.py ${LAMBDA_TASK_ROOT}/
 
 # Set environment variables
-ARG PROCESS_ARG
 ARG ENV_ARG
-ENV PROCESS_ARG=${PROCESS_ARG}
 ENV ENV_ARG=${ENV_ARG}
 
 # Set the Lambda handler
