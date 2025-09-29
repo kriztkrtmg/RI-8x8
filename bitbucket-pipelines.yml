@@ -48,7 +48,7 @@ definitions:
                   - export AWS_ACCESS_KEY_ID=$PROD_RI_AWS_ACCESS_KEY_ID
                   - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
                   - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
-                  - if [ "$BITBUCKET_BRANCH" = "master" ]; then
+                  - if [ "$BITBUCKET_BRANCH" = "feature/ECS-TO-LAMBDA" ]; then
                     export ENV_VALUE="prod";
                     else
                     export ENV_VALUE="dev";
@@ -210,7 +210,7 @@ pipelines:
         dev-image-build-and-deploy:
             # - step: *Build-EBE-Docker-Dev
             - step: *Build-Lambda-Docker
-            - step: *Run-EBE-Lambda
+            # - step: *Run-EBE-Lambda
             # - step: *Build-OpenAI-Docker-Dev
 
         schedule-run:
