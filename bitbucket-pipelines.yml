@@ -62,7 +62,6 @@ definitions:
                     RESPONSE=$(aws lambda invoke \
                       --function-name $SYNC_LAMBDA_FUNCTION \
                       --payload "$PAYLOAD" \
-                      --cli-binary-format raw-in-base64-out \
                       response.json)
 
                       echo "Lambda Response: $RESPONSE"
@@ -209,7 +208,7 @@ pipelines:
 
         dev-image-build-and-deploy:
             # - step: *Build-EBE-Docker-Dev
-            - step: *Build-Lambda-Docker
+            # - step: *Build-Lambda-Docker
             - step: *Run-EBE-Lambda
             # - step: *Build-OpenAI-Docker-Dev
 
