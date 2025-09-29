@@ -65,7 +65,6 @@ definitions:
                       response.json)
 
                       echo "Lambda Response: $RESPONSE"
-                      cat response.json
 
                       STATUS_CODE=$(echo $RESPONSE | jq -r '.StatusCode')
                       FUNCTION_STATUS=$(cat response.json | jq -r '.statusCode // 200')
