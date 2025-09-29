@@ -53,8 +53,8 @@ definitions:
                     else
                     export ENV_VALUE="dev";
                     fi
-                  - echo "Branch: $BITBUCKET_BRANCH"
-                  - echo "Environment: $ENV_VALUE"
+                  - echo "Branch:" $BITBUCKET_BRANCH
+                  - echo "Environment:" $ENV_VALUE
                   - |
                     PAYLOAD="{\"process\": \"ebe\", \"environment\": \"$ENV_VALUE\"}"
                     echo "Payload: $PAYLOAD"
@@ -210,7 +210,7 @@ pipelines:
         dev-image-build-and-deploy:
             # - step: *Build-EBE-Docker-Dev
             - step: *Build-Lambda-Docker
-            # - step: *Run-EBE-Lambda
+            - step: *Run-EBE-Lambda
             # - step: *Build-OpenAI-Docker-Dev
 
         schedule-run:
