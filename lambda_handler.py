@@ -3,6 +3,16 @@ import os
 import subprocess
 import sys
 
+# Set writable directory for Lambda
+# AWS_LAMBDA_FUNCTION_NAME - Automatically set by AWS Lambda
+if os.environ.get('AWS_LAMBDA_FUNCTION_NAME'):
+    # Running in Lambda - use /tmp directory
+    os.environ['TEMP_DOWNLOAD_DIR'] = '/tmp'
+else:
+    # Running locally - use current directory
+    os.environ['TEMP_DOWNLOAD_DIR'] = './temp'
+    os.makedirs('./temp', exist_ok=True)
+
 def lambda_handler(event, context):
     """
     Simple Lambda handler that just calls your existing ebe_runner.py script

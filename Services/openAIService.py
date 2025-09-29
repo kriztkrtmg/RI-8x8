@@ -18,7 +18,9 @@ class OpenAIServiceClass:
         self.config_file_path = os.path.join(
             self.root_dir, "Config", "creds_config.ini"
         )
-        self.temp_file_path = os.path.join(self.root_dir, "util", "temp_audio.mp3")
+        # Use writable temp directory (Lambda-compatible)
+        temp_dir = os.environ.get('TEMP_DOWNLOAD_DIR', os.path.join(self.root_dir, "util"))
+        self.temp_file_path = os.path.join(temp_dir, "temp_audio.mp3")
 
         CONFIG = ConfigParser()
         CONFIG.read(self.config_file_path)

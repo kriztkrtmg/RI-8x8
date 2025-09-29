@@ -285,7 +285,9 @@ class EBEContentServiceClass:
             # Due to timeframe, response data binary transformation is yet to be done.
             # So, for now we are temporarily storing the file and remove it once it is transcribed.
             if diarization_needed:
-                temp_file_path = os.path.join(self.root_dir, "util", filename)
+                # Use writable temp directory (Lambda-compatible)
+                temp_dir = os.environ.get('TEMP_DOWNLOAD_DIR', os.path.join(self.root_dir, "util"))
+                temp_file_path = os.path.join(temp_dir, filename)
                 with open(temp_file_path, "wb") as file:
                     file.write(response.content)
                 return self.open_ai_class.get_diarization(temp_file_path, agent_name)
