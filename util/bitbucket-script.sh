@@ -9,6 +9,7 @@ run_script() {
     cp -rf Services/*.py ebesync/Services/
     cp -rf util/*.py ebesync/util/
     cp -rf ebe_runner.py ebesync/
+    cp -rf lambda_handler.py ebesync/
     cp -rf requirements.txt ebesync/
     cp -rf Dockerfile ebesync/
     echo "[SF-PROD]" > ebesync/Config/creds_config.ini
