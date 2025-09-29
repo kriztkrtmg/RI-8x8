@@ -26,6 +26,12 @@
 # Lambda-compatible
 FROM public.ecr.aws/lambda/python:3.11
 
+# LAMBDA_TASK_ROOT is automatically set by AWS Lambda runtime to /var/task
+# This is the read-only directory where Lambda expects your function code to be located
+# No need to define it manually - it's provided automatically by the Lambda environment
+# At runtime: LAMBDA_TASK_ROOT=/var/task (read-only)
+# For writable storage, Lambda provides /tmp/ directory (up to 512MB)
+
 # Copy requirements and install dependencies
 COPY requirements.txt ${LAMBDA_TASK_ROOT}/
 RUN pip install --no-cache-dir -r requirements.txt
