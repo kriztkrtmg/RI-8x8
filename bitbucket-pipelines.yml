@@ -5,6 +5,78 @@ options:
 
 definitions:
     steps:
+        - step: &Invoke-EBE-Lambda
+              name: Lambda - 8x8 Sync
+              image: atlassian/pipelines-awscli
+              script:
+                  - export AWS_ACCESS_KEY_ID=$PROD_RI_AWS_ACCESS_KEY_ID
+                  - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
+                  - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
+                  - if [ "$BITBUCKET_BRANCH" = "feature/ECS-TO-LAMBDA" ]; then
+                    export ENV_VALUE="prod";
+                    else
+                    export ENV_VALUE="dev";
+                    fi
+                  - echo "Branch:" $BITBUCKET_BRANCH
+                  - echo "Environment:" $ENV_VALUE
+                  - |
+                    PAYLOAD="{\"process\": \"ebe\", \"environment\": \"$ENV_VALUE\"}"
+                    echo "Payload: $PAYLOAD"
+
+                    RESPONSE=$(aws lambda invoke \
+                      --function-name $SYNC_LAMBDA_FUNCTION \
+                      --payload "$PAYLOAD" \
+                      --cli-read-timeout 900 \
+                      --cli-connect-timeout 60 \
+                      response.json)
+
+                      echo "Lambda Response: $RESPONSE"
+
+                      STATUS_CODE=$(echo $RESPONSE | jq -r '.StatusCode')
+                      FUNCTION_STATUS=$(cat response.json | jq -r '.statusCode // 200')
+
+                      if [ "$STATUS_CODE" != "200" ] || [ "$FUNCTION_STATUS" != "200" ]; then
+                        echo "❌ 8x8 process failed"
+                        exit 1
+                      fi
+                      echo "✅ 8x8 process completed"
+        
+        - step: &Invoke-OpenAI-Lambda
+              name: Lambda - OpenAI Transcription
+              image: atlassian/pipelines-awscli
+              script:
+                  - export AWS_ACCESS_KEY_ID=$PROD_RI_AWS_ACCESS_KEY_ID
+                  - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
+                  - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
+                  - if [ "$BITBUCKET_BRANCH" = "feature/ECS-TO-LAMBDA" ]; then
+                    export ENV_VALUE="prod";
+                    else
+                    export ENV_VALUE="dev";
+                    fi
+                  - echo "Branch:" $BITBUCKET_BRANCH
+                  - echo "Environment:" $ENV_VALUE
+                  - |
+                    PAYLOAD="{\"process\": \"openai\", \"environment\": \"$ENV_VALUE\"}"
+                    echo "Payload: $PAYLOAD"
+
+                    RESPONSE=$(aws lambda invoke \
+                      --function-name $SYNC_LAMBDA_FUNCTION \
+                      --payload "$PAYLOAD" \
+                      --cli-read-timeout 900 \
+                      --cli-connect-timeout 60 \
+                      response.json)
+
+                      echo "Lambda Response: $RESPONSE"
+
+                      STATUS_CODE=$(echo $RESPONSE | jq -r '.StatusCode')
+                      FUNCTION_STATUS=$(cat response.json | jq -r '.statusCode // 200')
+
+                      if [ "$STATUS_CODE" != "200" ] || [ "$FUNCTION_STATUS" != "200" ]; then
+                        echo "❌ OpenAI process failed"
+                        exit 1
+                      fi
+                      echo "✅ OpenAI process completed"
+
         - step: &Run-EBE-ECS-Task
               name: Run EBE Sync Task
               image: atlassian/pipelines-awscli
@@ -40,74 +112,6 @@ definitions:
                         fi
                         sleep 10
                       done
-
-        - step: &Run-EBE-Lambda
-              name: Run EBE Sync Task (Lambda)
-              image: atlassian/pipelines-awscli
-              script:
-                  - export AWS_ACCESS_KEY_ID=$PROD_RI_AWS_ACCESS_KEY_ID
-                  - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
-                  - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
-                  - if [ "$BITBUCKET_BRANCH" = "feature/ECS-TO-LAMBDA" ]; then
-                    export ENV_VALUE="prod";
-                    else
-                    export ENV_VALUE="dev";
-                    fi
-                  - echo "Branch:" $BITBUCKET_BRANCH
-                  - echo "Environment:" $ENV_VALUE
-                  - |
-                    PAYLOAD="{\"process\": \"ebe\", \"environment\": \"$ENV_VALUE\"}"
-                    echo "Payload: $PAYLOAD"
-
-                    RESPONSE=$(aws lambda invoke \
-                      --function-name $SYNC_LAMBDA_FUNCTION \
-                      --payload "$PAYLOAD" \
-                      response.json)
-
-                      echo "Lambda Response: $RESPONSE"
-
-                      STATUS_CODE=$(echo $RESPONSE | jq -r '.StatusCode')
-                      FUNCTION_STATUS=$(cat response.json | jq -r '.statusCode // 200')
-
-                      if [ "$STATUS_CODE" != "200" ] || [ "$FUNCTION_STATUS" != "200" ]; then
-                        echo "❌ 8x8 process failed"
-                        exit 1
-                      fi
-                      echo "✅ 8x8 process completed"
-        
-        - step: &Run-OpenAI-Lambda
-              name: Run EBE Sync Task (Lambda)
-              image: atlassian/pipelines-awscli
-              script:
-                  - export AWS_ACCESS_KEY_ID=$PROD_RI_AWS_ACCESS_KEY_ID
-                  - export AWS_SECRET_ACCESS_KEY=$PROD_RI_AWS_SECRET_ACCESS_KEY
-                  - export AWS_DEFAULT_REGION=$PROD_RI_AWS_DEFAULT_REGION
-                  - if [ "$BITBUCKET_BRANCH" = "feature/ECS-TO-LAMBDA" ]; then
-                    export ENV_VALUE="prod";
-                    else
-                    export ENV_VALUE="dev";
-                    fi
-                  - echo "Branch:" $BITBUCKET_BRANCH
-                  - echo "Environment:" $ENV_VALUE
-                  - |
-                    PAYLOAD="{\"process\": \"openai\", \"environment\": \"$ENV_VALUE\"}"
-                    echo "Payload: $PAYLOAD"
-
-                    RESPONSE=$(aws lambda invoke \
-                      --function-name $SYNC_LAMBDA_FUNCTION \
-                      --payload "$PAYLOAD" \
-                      response.json)
-
-                      echo "Lambda Response: $RESPONSE"
-
-                      STATUS_CODE=$(echo $RESPONSE | jq -r '.StatusCode')
-                      FUNCTION_STATUS=$(cat response.json | jq -r '.statusCode // 200')
-
-                      if [ "$STATUS_CODE" != "200" ] || [ "$FUNCTION_STATUS" != "200" ]; then
-                        echo "❌ OpenAI process failed"
-                        exit 1
-                      fi
-                      echo "✅ OpenAI process completed"
 
         - step: &Run-OPENAI-ECS-Task
               name: Run OpenAI Task
@@ -145,6 +149,21 @@ definitions:
                         sleep 60
                       done
 
+        - step: &Build-Lambda-Docker
+              name: Docker - Build and Push for Lambda
+              script:
+                  - source util/bitbucket-script.sh
+                  - run_script
+                  - cat ebesync/Config/creds_config.ini
+                  - docker build -t project-ebe-sync-prod:lambda-sync-ebe-openai-image ebesync/
+                  - pipe: atlassian/aws-ecr-push-image:2.4.2
+                    variables:
+                        AWS_ACCESS_KEY_ID: $PROD_RI_AWS_ACCESS_KEY_ID
+                        AWS_SECRET_ACCESS_KEY: $PROD_RI_AWS_SECRET_ACCESS_KEY
+                        AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
+                        IMAGE_NAME: project-ebe-sync-prod
+                        TAGS: lambda-sync-ebe-openai-image
+
         - step: &Build-EBE-Docker-Dev
               name: Dev - Build and Push EBE Image
               script:
@@ -159,21 +178,6 @@ definitions:
                         AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
                         IMAGE_NAME: project-ebe-sync-prod
                         TAGS: ebe-sync-image-dev
-        
-        - step: &Build-Lambda-Docker
-              name: Dev Image - Build and Push for Lambda
-              script:
-                  - source util/bitbucket-script.sh
-                  - run_script
-                  - cat ebesync/Config/creds_config.ini
-                  - docker build -t project-ebe-sync-prod:lambda-sync-ebe-openai-image ebesync/
-                  - pipe: atlassian/aws-ecr-push-image:2.4.2
-                    variables:
-                        AWS_ACCESS_KEY_ID: $PROD_RI_AWS_ACCESS_KEY_ID
-                        AWS_SECRET_ACCESS_KEY: $PROD_RI_AWS_SECRET_ACCESS_KEY
-                        AWS_DEFAULT_REGION: $PROD_RI_AWS_DEFAULT_REGION
-                        IMAGE_NAME: project-ebe-sync-prod
-                        TAGS: lambda-sync-ebe-openai-image
 
         - step: &Build-OpenAI-Docker-Dev
               name: Dev - Build and Push OpenAI Image
@@ -242,8 +246,8 @@ pipelines:
         dev-image-build-and-deploy:
             # - step: *Build-EBE-Docker-Dev
             # - step: *Build-Lambda-Docker
-            - step: *Run-EBE-Lambda
-            - step: *Run-OpenAI-Lambda
+            - step: *Invoke-EBE-Lambda
+            - step: *Invoke-OpenAI-Lambda
             # - step: *Build-OpenAI-Docker-Dev
 
         schedule-run:
