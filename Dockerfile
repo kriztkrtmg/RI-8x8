@@ -1,16 +1,41 @@
-FROM python:3.11
-WORKDIR /app
-COPY requirements.txt ebe_runner.py .
-COPY Config/ Config/
-COPY Connector/ Connector/
-COPY Services/ Services/
-COPY util/config.py util/
-RUN pip3 install --no-cache-dir -r requirements.txt
+# FROM python:3.11
+# WORKDIR /app
+# COPY requirements.txt ebe_runner.py .
+# COPY Config/ Config/
+# COPY Connector/ Connector/
+# COPY Services/ Services/
+# COPY util/config.py util/
+# RUN pip3 install --no-cache-dir -r requirements.txt
 
+# ARG PROCESS_ARG
+# ARG ENV_ARG
+
+# ENV PROCESS_ARG=${PROCESS_ARG}
+# ENV ENV_ARG=${ENV_ARG}
+
+# CMD sh -c "python3 ebe_runner.py -env \"$ENV_ARG\" -p \"$PROCESS_ARG\""
+
+# Lambda-compatible Dockerfile
+FROM public.ecr.aws/lambda/python:3.11
+
+# Copy requirements and install dependencies
+COPY requirements.txt ${LAMBDA_TASK_ROOT}/
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application code
+COPY ebe_runner.py ${LAMBDA_TASK_ROOT}/
+COPY Config/ ${LAMBDA_TASK_ROOT}/Config/
+COPY Connector/ ${LAMBDA_TASK_ROOT}/Connector/
+COPY Services/ ${LAMBDA_TASK_ROOT}/Services/
+COPY util/config.py ${LAMBDA_TASK_ROOT}/util/
+
+COPY lambda_handler.py ${LAMBDA_TASK_ROOT}/
+
+# Set environment variables
 ARG PROCESS_ARG
 ARG ENV_ARG
-
 ENV PROCESS_ARG=${PROCESS_ARG}
 ENV ENV_ARG=${ENV_ARG}
 
-CMD sh -c "python3 ebe_runner.py -env \"$ENV_ARG\" -p \"$PROCESS_ARG\""
+# Set the Lambda handler
+CMD ["lambda_handler.lambda_handler"]
