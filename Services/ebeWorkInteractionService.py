@@ -170,8 +170,8 @@ class EBEWorkInteractionServiceClass:
             direction = str(record.get("direction", "")).lower()
             sip_call_id = str(record.get("sipCallId", ""))
             
-            if direction == "outgoing" and "@" not in sip_call_id:
-                logger.info(f"Skipping outbound record with SIP ID '{sip_call_id}' (no @ symbol)")
+            if direction == "incoming" and "@" not in sip_call_id:
+                logger.info(f"Skipping incoming record with SIP ID '{sip_call_id}' (no @ symbol)")
                 continue
 
             # Process direction-dependent fields

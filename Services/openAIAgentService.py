@@ -271,8 +271,7 @@ class OpenAIAgentService:
             logger.error(
                 f"SGException in call assessment: {e.message} (Scope: {e.scope})"
             )
-            raise
+            return {}
         except Exception as e:
-            raise SGException(
-                "Failed to process call assessment response", "CALL_ASSESSMENT", error=e
-            )
+            logger.error(f"Failed to process call assessment response: {e}")
+            return {}
