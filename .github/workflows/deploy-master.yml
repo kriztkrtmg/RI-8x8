@@ -1,0 +1,199 @@
+name: Deploy Master
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  # ──────────────────────────────────────────────────────────────
+  # Step 1: Docker - Build and Push for Lambda
+  # Equivalent to: &Build-Lambda-Docker
+  # ──────────────────────────────────────────────────────────────
+  build-lambda-docker:
+    name: Docker - Build and Push for Lambda
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.PROD_RI_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.PROD_RI_AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.PROD_RI_AWS_DEFAULT_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Run build script (equivalent to run_script in bitbucket-script.sh)
+        env:
+          SF_PWD_PROD: ${{ secrets.SF_PWD_PROD }}
+          SF_UN_PROD: ${{ vars.SF_UN_PROD }}
+          SF_TKN_PROD: ${{ secrets.SF_TKN_PROD }}
+          SF_UN_DEV: ${{ vars.SF_UN_DEV }}
+          SF_PWD_DEV: ${{ secrets.SF_PWD_DEV }}
+          SF_TKN_DEV: ${{ secrets.SF_TKN_DEV }}
+          EBE_UN: ${{ secrets.EBE_UN }}
+          EBE_PWD: ${{ secrets.EBE_PWD }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          WORK_API_KEY: ${{ secrets.WORK_API_KEY }}
+          WORK_API_USERNAME: ${{ vars.WORK_API_USERNAME }}
+          WORK_API_PASSWORD: ${{ secrets.WORK_API_PASSWORD }}
+        run: |
+          source util/bitbucket-script.sh
+          run_script
+
+      - name: Verify creds_config.ini
+        run: cat ebesync/Config/creds_config.ini
+
+      - name: Build Docker image
+        run: |
+          docker build -t project-ebe-sync-prod:lambda-sync-ebe-openai-image ebesync/
+
+      - name: Tag and push image to Amazon ECR
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          docker tag project-ebe-sync-prod:lambda-sync-ebe-openai-image \
+            $ECR_REGISTRY/project-ebe-sync-prod:lambda-sync-ebe-openai-image
+          docker push $ECR_REGISTRY/project-ebe-sync-prod:lambda-sync-ebe-openai-image
+
+  # ──────────────────────────────────────────────────────────────
+  # Step 2: Lambda - Update Resolved Image URI
+  # Equivalent to: &Update-Lambda-Function
+  # ──────────────────────────────────────────────────────────────
+  update-lambda-function:
+    name: Lambda - Update Resolved Image URI
+    runs-on: ubuntu-latest
+    needs: build-lambda-docker
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.PROD_RI_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.PROD_RI_AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.PROD_RI_AWS_DEFAULT_REGION }}
+
+      - name: Update Lambda function with new image
+        run: |
+          echo "Updating Lambda function with new image..."
+          IMAGE_URI="${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.PROD_RI_AWS_DEFAULT_REGION }}.amazonaws.com/project-ebe-sync-prod:lambda-sync-ebe-openai-image"
+          echo "Image URI: $IMAGE_URI"
+
+          aws lambda update-function-code \
+            --function-name ${{ vars.SYNC_LAMBDA_FUNCTION }} \
+            --image-uri "$IMAGE_URI"
+
+          echo "Waiting for Lambda function to update..."
+          aws lambda wait function-updated --function-name ${{ vars.SYNC_LAMBDA_FUNCTION }}
+
+          echo "✅ Lambda function updated successfully with new image!"
+
+  # ──────────────────────────────────────────────────────────────
+  # Step 3: Lambda - 8x8 Sync (EBE)
+  # Equivalent to: &Invoke-EBE-Lambda
+  # ──────────────────────────────────────────────────────────────
+  invoke-ebe-lambda:
+    name: Lambda - 8x8 Sync
+    runs-on: ubuntu-latest
+    needs: update-lambda-function
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.PROD_RI_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.PROD_RI_AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.PROD_RI_AWS_DEFAULT_REGION }}
+
+      - name: Set environment based on branch
+        run: |
+          if [ "${{ github.ref_name }}" = "master" ]; then
+            echo "ENV_VALUE=prod" >> $GITHUB_ENV
+          else
+            echo "ENV_VALUE=dev" >> $GITHUB_ENV
+          fi
+
+      - name: Invoke EBE Lambda
+        run: |
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Environment: $ENV_VALUE"
+
+          # AWS CLI v2 requires payload as file:// reference (not raw JSON string like CLI v1)
+          printf '{"process": "ebe", "environment": "%s"}' "$ENV_VALUE" > /tmp/payload.json
+          echo "Payload: $(cat /tmp/payload.json)"
+
+          RESPONSE=$(aws lambda invoke \
+            --function-name ${{ vars.SYNC_LAMBDA_FUNCTION }} \
+            --payload file:///tmp/payload.json \
+            --cli-read-timeout 900 \
+            --cli-connect-timeout 60 \
+            response.json)
+
+          echo "Lambda Response: $RESPONSE"
+
+          STATUS_CODE=$(echo $RESPONSE | jq -r '.StatusCode')
+          FUNCTION_STATUS=$(cat response.json | jq -r '.statusCode // 200')
+
+          if [ "$STATUS_CODE" != "200" ] || [ "$FUNCTION_STATUS" != "200" ]; then
+            echo "❌ 8x8 process failed"
+            exit 1
+          fi
+          echo "✅ 8x8 process completed"
+
+  # ──────────────────────────────────────────────────────────────
+  # Step 4: Lambda - OpenAI Transcription
+  # Equivalent to: &Invoke-OpenAI-Lambda
+  # ──────────────────────────────────────────────────────────────
+  invoke-openai-lambda:
+    name: Lambda - OpenAI Transcription
+    runs-on: ubuntu-latest
+    needs: invoke-ebe-lambda
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.PROD_RI_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.PROD_RI_AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.PROD_RI_AWS_DEFAULT_REGION }}
+
+      - name: Set environment based on branch
+        run: |
+          if [ "${{ github.ref_name }}" = "master" ]; then
+            echo "ENV_VALUE=prod" >> $GITHUB_ENV
+          else
+            echo "ENV_VALUE=dev" >> $GITHUB_ENV
+          fi
+
+      - name: Invoke OpenAI Lambda
+        run: |
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Environment: $ENV_VALUE"
+
+          # AWS CLI v2 requires payload as file:// reference (not raw JSON string like CLI v1)
+          printf '{"process": "openai", "environment": "%s"}' "$ENV_VALUE" > /tmp/payload.json
+          echo "Payload: $(cat /tmp/payload.json)"
+
+          RESPONSE=$(aws lambda invoke \
+            --function-name ${{ vars.SYNC_LAMBDA_FUNCTION }} \
+            --payload file:///tmp/payload.json \
+            --cli-read-timeout 900 \
+            --cli-connect-timeout 60 \
+            response.json)
+
+          echo "Lambda Response: $RESPONSE"
+
+          STATUS_CODE=$(echo $RESPONSE | jq -r '.StatusCode')
+          FUNCTION_STATUS=$(cat response.json | jq -r '.statusCode // 200')
+
+          if [ "$STATUS_CODE" != "200" ] || [ "$FUNCTION_STATUS" != "200" ]; then
+            echo "❌ OpenAI process failed"
+            exit 1
+          fi
+          echo "✅ OpenAI process completed"

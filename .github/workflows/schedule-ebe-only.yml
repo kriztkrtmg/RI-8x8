@@ -1,0 +1,57 @@
+name: Schedule Run (EBE Only)
+
+# Equivalent to Bitbucket custom pipeline: schedule-ebe-only
+on:
+  workflow_dispatch:
+
+jobs:
+  # ──────────────────────────────────────────────────────────────
+  # Step 1: Lambda - 8x8 Sync (EBE)
+  # Equivalent to: &Invoke-EBE-Lambda
+  # ──────────────────────────────────────────────────────────────
+  invoke-ebe-lambda:
+    name: Lambda - 8x8 Sync
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.PROD_RI_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.PROD_RI_AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.PROD_RI_AWS_DEFAULT_REGION }}
+
+      - name: Set environment based on branch
+        run: |
+          if [ "${{ github.ref_name }}" = "master" ]; then
+            echo "ENV_VALUE=prod" >> $GITHUB_ENV
+          else
+            echo "ENV_VALUE=dev" >> $GITHUB_ENV
+          fi
+
+      - name: Invoke EBE Lambda
+        run: |
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Environment: $ENV_VALUE"
+
+          # AWS CLI v2 requires payload as file:// reference (not raw JSON string like CLI v1)
+          printf '{"process": "ebe", "environment": "%s"}' "$ENV_VALUE" > /tmp/payload.json
+          echo "Payload: $(cat /tmp/payload.json)"
+
+          RESPONSE=$(aws lambda invoke \
+            --function-name ${{ vars.SYNC_LAMBDA_FUNCTION }} \
+            --payload file:///tmp/payload.json \
+            --cli-read-timeout 900 \
+            --cli-connect-timeout 60 \
+            response.json)
+
+          echo "Lambda Response: $RESPONSE"
+
+          STATUS_CODE=$(echo $RESPONSE | jq -r '.StatusCode')
+          FUNCTION_STATUS=$(cat response.json | jq -r '.statusCode // 200')
+
+          if [ "$STATUS_CODE" != "200" ] || [ "$FUNCTION_STATUS" != "200" ]; then
+            echo "❌ 8x8 process failed"
+            exit 1
+          fi
+          echo "✅ 8x8 process completed"
