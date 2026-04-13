@@ -34,13 +34,13 @@ jobs:
           echo "Branch: ${{ github.ref_name }}"
           echo "Environment: $ENV_VALUE"
 
-          # AWS CLI v2 requires payload as file:// reference (not raw JSON string like CLI v1)
+          # AWS CLI v2: use fileb:// to pass raw JSON bytes (file:// base64-decodes the content and fails)
           printf '{"process": "ebe", "environment": "%s"}' "$ENV_VALUE" > /tmp/payload.json
           echo "Payload: $(cat /tmp/payload.json)"
 
           RESPONSE=$(aws lambda invoke \
             --function-name ${{ vars.SYNC_LAMBDA_FUNCTION }} \
-            --payload file:///tmp/payload.json \
+            --payload fileb:///tmp/payload.json \
             --cli-read-timeout 900 \
             --cli-connect-timeout 60 \
             response.json)
