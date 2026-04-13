@@ -1,7 +1,18 @@
 name: Schedule Run (EBE Only)
 
 # Equivalent to Bitbucket custom pipeline: schedule-ebe-only
+# Fallback schedule — disable this from GitHub UI after pushing.
+# To activate: Actions → "Schedule Run (EBE Only)" → Enable workflow
+# To switch over from the full run: disable schedule-run.yml, enable this one.
+#
+# Common intervals for reference:
+#   Every 15 min  →  */15 * * * *
+#   Every 30 min  →  */30 * * * *
+#   Every hour    →  0 * * * *
+#   Every 6 hours →  0 */6 * * *
 on:
+  schedule:
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 jobs:

@@ -1,7 +1,18 @@
 name: Schedule Run (EBE + OpenAI)
 
 # Equivalent to Bitbucket custom pipeline: schedule-run
+# Runs automatically every 15 minutes, or manually on demand via workflow_dispatch.
+# To change the interval, update the cron expression below.
+# All schedule times are UTC. Current setting: every 15 minutes.
+#
+# Common intervals for reference:
+#   Every 15 min  →  */15 * * * *
+#   Every 30 min  →  */30 * * * *
+#   Every hour    →  0 * * * *
+#   Every 6 hours →  0 */6 * * *
 on:
+  schedule:
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 jobs:
