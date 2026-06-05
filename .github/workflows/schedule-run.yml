@@ -1,0 +1,123 @@
+name: Schedule Run (EBE + OpenAI)
+
+# Equivalent to Bitbucket custom pipeline: schedule-run
+# Runs automatically every 15 minutes, or manually on demand via workflow_dispatch.
+# To change the interval, update the cron expression below.
+# All schedule times are UTC. Current setting: every 15 minutes.
+#
+# Common intervals for reference:
+#   Every 15 min  →  */15 * * * *
+#   Every 30 min  →  */30 * * * *
+#   Every hour    →  0 * * * *
+#   Every 6 hours →  0 */6 * * *
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+# OIDC token for all jobs; both jobs call configure-aws-credentials
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  # ──────────────────────────────────────────────────────────────
+  # Step 1: Lambda - 8x8 Sync (EBE)
+  # ──────────────────────────────────────────────────────────────
+  invoke-ebe-lambda:
+    name: Lambda - 8x8 Sync
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/${{ vars.AWS_DEPLOY_ROLE }}
+          role-session-name: gha-${{ github.run_id }}
+          aws-region: ${{ vars.PROD_RI_AWS_DEFAULT_REGION }}
+
+      - name: Set environment based on branch
+        run: |
+          if [ "${{ github.ref_name }}" = "master" ]; then
+            echo "ENV_VALUE=prod" >> $GITHUB_ENV
+          else
+            echo "ENV_VALUE=dev" >> $GITHUB_ENV
+          fi
+
+      - name: Invoke EBE Lambda
+        run: |
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Environment: $ENV_VALUE"
+
+          # AWS CLI v2: use fileb:// to pass raw JSON bytes (file:// base64-decodes the content and fails)
+          printf '{"process": "ebe", "environment": "%s"}' "$ENV_VALUE" > /tmp/payload.json
+          echo "Payload: $(cat /tmp/payload.json)"
+
+          RESPONSE=$(aws lambda invoke \
+            --function-name ${{ vars.SYNC_LAMBDA_FUNCTION }} \
+            --payload fileb:///tmp/payload.json \
+            --cli-read-timeout 900 \
+            --cli-connect-timeout 60 \
+            response.json)
+
+          echo "Lambda Response: $RESPONSE"
+
+          STATUS_CODE=$(echo $RESPONSE | jq -r '.StatusCode')
+          FUNCTION_STATUS=$(cat response.json | jq -r '.statusCode // 200')
+
+          if [ "$STATUS_CODE" != "200" ] || [ "$FUNCTION_STATUS" != "200" ]; then
+            echo "❌ 8x8 process failed"
+            exit 1
+          fi
+          echo "✅ 8x8 process completed"
+
+  # ──────────────────────────────────────────────────────────────
+  # Step 2: Lambda - OpenAI Transcription
+  # ──────────────────────────────────────────────────────────────
+  invoke-openai-lambda:
+    name: Lambda - OpenAI Transcription
+    runs-on: ubuntu-latest
+    needs: invoke-ebe-lambda
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/${{ vars.AWS_DEPLOY_ROLE }}
+          role-session-name: gha-${{ github.run_id }}
+          aws-region: ${{ vars.PROD_RI_AWS_DEFAULT_REGION }}
+
+      - name: Set environment based on branch
+        run: |
+          if [ "${{ github.ref_name }}" = "master" ]; then
+            echo "ENV_VALUE=prod" >> $GITHUB_ENV
+          else
+            echo "ENV_VALUE=dev" >> $GITHUB_ENV
+          fi
+
+      - name: Invoke OpenAI Lambda
+        run: |
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Environment: $ENV_VALUE"
+
+          # AWS CLI v2: use fileb:// to pass raw JSON bytes (file:// base64-decodes the content and fails)
+          printf '{"process": "openai", "environment": "%s"}' "$ENV_VALUE" > /tmp/payload.json
+          echo "Payload: $(cat /tmp/payload.json)"
+
+          RESPONSE=$(aws lambda invoke \
+            --function-name ${{ vars.SYNC_LAMBDA_FUNCTION }} \
+            --payload fileb:///tmp/payload.json \
+            --cli-read-timeout 900 \
+            --cli-connect-timeout 60 \
+            response.json)
+
+          echo "Lambda Response: $RESPONSE"
+
+          STATUS_CODE=$(echo $RESPONSE | jq -r '.StatusCode')
+          FUNCTION_STATUS=$(cat response.json | jq -r '.statusCode // 200')
+
+          if [ "$STATUS_CODE" != "200" ] || [ "$FUNCTION_STATUS" != "200" ]; then
+            echo "❌ OpenAI process failed"
+            exit 1
+          fi
+          echo "✅ OpenAI process completed"

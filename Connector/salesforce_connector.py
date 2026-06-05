@@ -1,5 +1,5 @@
 import os
-from configparser import ConfigParser
+from configparser import RawConfigParser
 from simple_salesforce import Salesforce
 
 
@@ -12,7 +12,7 @@ class SFConnectionClass(object):
         connector_dir = os.path.dirname(os.path.realpath(__file__))
         root_dir = os.path.dirname(os.path.realpath(connector_dir))
         config_file_path = os.path.join(root_dir, "Config", "creds_config.ini")
-        self.config = ConfigParser()
+        self.config = RawConfigParser()
         self.config.read(config_file_path)
 
     def get_connection(self):

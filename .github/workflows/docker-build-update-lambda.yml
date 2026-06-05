@@ -1,0 +1,97 @@
+name: Docker Build and Update Lambda
+
+# Equivalent to Bitbucket custom pipeline: docker-build-and-update-lambda
+on:
+  workflow_dispatch:
+
+# OIDC token for all jobs; both jobs call configure-aws-credentials
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  # ──────────────────────────────────────────────────────────────
+  # Step 1: Docker - Build and Push for Lambda
+  # ──────────────────────────────────────────────────────────────
+  build-lambda-docker:
+    name: Docker - Build and Push for Lambda
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/${{ vars.AWS_DEPLOY_ROLE }}
+          role-session-name: gha-${{ github.run_id }}
+          aws-region: ${{ vars.PROD_RI_AWS_DEFAULT_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Run build script (equivalent to run_script in bitbucket-script.sh)
+        env:
+          SF_PWD_PROD: ${{ secrets.SF_PWD_PROD }}
+          SF_UN_PROD: ${{ vars.SF_UN_PROD }}
+          SF_TKN_PROD: ${{ secrets.SF_TKN_PROD }}
+          SF_UN_DEV: ${{ vars.SF_UN_DEV }}
+          SF_PWD_DEV: ${{ secrets.SF_PWD_DEV }}
+          SF_TKN_DEV: ${{ secrets.SF_TKN_DEV }}
+          EBE_UN: ${{ secrets.EBE_UN }}
+          EBE_PWD: ${{ secrets.EBE_PWD }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          WORK_API_KEY: ${{ secrets.WORK_API_KEY }}
+          WORK_API_USERNAME: ${{ vars.WORK_API_USERNAME }}
+          WORK_API_PASSWORD: ${{ secrets.WORK_API_PASSWORD }}
+        run: |
+          source util/bitbucket-script.sh
+          run_script
+
+      - name: Verify creds_config.ini
+        run: cat ebesync/Config/creds_config.ini
+
+      - name: Build Docker image
+        run: |
+          docker build -t project-ebe-sync-prod:lambda-sync-ebe-openai-image ebesync/
+
+      - name: Tag and push image to Amazon ECR
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          docker tag project-ebe-sync-prod:lambda-sync-ebe-openai-image \
+            $ECR_REGISTRY/project-ebe-sync-prod:lambda-sync-ebe-openai-image
+          docker push $ECR_REGISTRY/project-ebe-sync-prod:lambda-sync-ebe-openai-image
+
+  # ──────────────────────────────────────────────────────────────
+  # Step 2: Lambda - Update Resolved Image URI
+  # ──────────────────────────────────────────────────────────────
+  update-lambda-function:
+    name: Lambda - Update Resolved Image URI
+    runs-on: ubuntu-latest
+    needs: build-lambda-docker
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/${{ vars.AWS_DEPLOY_ROLE }}
+          role-session-name: gha-${{ github.run_id }}
+          aws-region: ${{ vars.PROD_RI_AWS_DEFAULT_REGION }}
+
+      - name: Update Lambda function with new image
+        run: |
+          echo "Updating Lambda function with new image..."
+          IMAGE_URI="${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.PROD_RI_AWS_DEFAULT_REGION }}.amazonaws.com/project-ebe-sync-prod:lambda-sync-ebe-openai-image"
+          echo "Image URI: $IMAGE_URI"
+
+          aws lambda update-function-code \
+            --function-name ${{ vars.SYNC_LAMBDA_FUNCTION }} \
+            --image-uri "$IMAGE_URI"
+
+          echo "Waiting for Lambda function to update..."
+          aws lambda wait function-updated --function-name ${{ vars.SYNC_LAMBDA_FUNCTION }}
+
+          echo "✅ Lambda function updated successfully with new image!"
