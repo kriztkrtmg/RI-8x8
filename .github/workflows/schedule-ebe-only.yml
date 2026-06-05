@@ -15,10 +15,14 @@ on:
     - cron: '*/15 * * * *'
   workflow_dispatch:
 
+# OIDC token for the job calling configure-aws-credentials
+permissions:
+  id-token: write
+  contents: read
+
 jobs:
   # ──────────────────────────────────────────────────────────────
   # Step 1: Lambda - 8x8 Sync (EBE)
-  # Equivalent to: &Invoke-EBE-Lambda
   # ──────────────────────────────────────────────────────────────
   invoke-ebe-lambda:
     name: Lambda - 8x8 Sync
@@ -26,10 +30,10 @@ jobs:
 
     steps:
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
-          aws-access-key-id: ${{ secrets.PROD_RI_AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.PROD_RI_AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/${{ vars.AWS_DEPLOY_ROLE }}
+          role-session-name: gha-${{ github.run_id }}
           aws-region: ${{ vars.PROD_RI_AWS_DEFAULT_REGION }}
 
       - name: Set environment based on branch
